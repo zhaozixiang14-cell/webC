@@ -1,0 +1,5 @@
+/home/zzx/ASIO/build/CMakeFiles/edit_cache.dir
+/home/zzx/ASIO/build/CMakeFiles/rebuild_cache.dir
+/home/zzx/ASIO/build/test/CMakeFiles/test5.dir
+/home/zzx/ASIO/build/test/CMakeFiles/edit_cache.dir
+/home/zzx/ASIO/build/test/CMakeFiles/rebuild_cache.dir

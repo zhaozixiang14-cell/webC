@@ -1,0 +1,98 @@
+[2026-03-28 21:55:25.541] [info] [thread 23819] [Logger.h:92] Logger initialized. Level=info, Dir=./logs
+[2026-03-28 21:55:25.541] [info] [thread 23819] [App.h:254] [主线程] 开始监听0.0.0.0:8080
+[2026-03-28 21:55:25.542] [info] [thread 23819] [WorkPool.h:36] [WORKPOLL]  5个工作线程池初始化完成
+[2026-03-28 21:55:25.542] [info] [thread 23819] [WorkPool.h:50] [WORKPOLL]    工作线程 0 接受任务
+[2026-03-28 21:55:37.935] [info] [thread 23819] [App.h:294] [主线程] 客户端：127.0.0.1 已连接
+[2026-03-28 21:55:37.935] [info] [thread 23819] [Session.h:49] [Session:1] New connection from 127.0.0.1, trace_id=73f99771f780-194a3ce409cc
+[2026-03-28 21:55:37.935] [info] [thread 23819] [WorkPool.h:50] [WORKPOLL]    工作线程 1 接受任务
+[2026-03-28 21:55:37.935] [info] [thread 23821] [App.h:309] [主线程] session1 来执行该客户端的会话任务
+[2026-03-28 21:55:37.940] [info] [thread 23819] [App.h:294] [主线程] 客户端：127.0.0.1 已连接
+[2026-03-28 21:55:37.940] [info] [thread 23819] [Session.h:49] [Session:2] New connection from 127.0.0.1, trace_id=73f99771f780-194a3d38cbcd
+[2026-03-28 21:55:37.940] [info] [thread 23819] [WorkPool.h:50] [WORKPOLL]    工作线程 2 接受任务
+[2026-03-28 21:55:37.941] [info] [thread 23822] [App.h:309] [主线程] session2 来执行该客户端的会话任务
+[2026-03-28 21:55:37.943] [info] [thread 23821] [Session.h:101] [Session:1] SSL握手成功
+[2026-03-28 21:55:37.943] [info] [thread 23821] [Session.h:114] [Session:1] 协议协商成功，客户端IP: 127.0.0.1，协议: HTTP2
+[2026-03-28 21:55:37.947] [info] [thread 23822] [Session.h:101] [Session:2] SSL握手成功
+[2026-03-28 21:55:37.947] [info] [thread 23822] [Session.h:114] [Session:2] 协议协商成功，客户端IP: 127.0.0.1，协议: HTTP2
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:748] [Session:1] [HTTP/2] 收到前言后发送设置帧设置参数
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1145] [Session:1][Conn] [HTTP/2] 已创建完成设置帧，长度为：0
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:774] [Session:1] 当前准备读取该帧的帧头，初始化缓冲区的长度，预计读取的大小为 9
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:777] [Session:1] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1539] [Session:1] 成功向控制帧队列插入 SETTINGS 帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1543] [Session:1] 此时没有数据正在发送，发送该 SETTINGS 帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1462] [Session:1] 将当前要发送的帧丢给strand顺序发送
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:793] [Session:1] 开始解析帧头
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:801] [Session:1] 帧头解析成功，具体信息如下：[FrameHeader] Len=24, Type=SETTINGS, Flags=0x0, StreamID=0
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:808] [Session:1][Conn] 当前帧存在负载，还需要读取 24 字节
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:811] [Session:1][Conn] 继续把读取该帧负载的任务扔到strand顺序执行
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:777] [Session:1] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1433] [Session:1] 当前的frame_to_send是空的
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:834] [Session:1][Conn] 解析帧负载成功，开始处理该帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1049] [Session:1][Conn] 刚刚从客户端解析成功的是 SETTINGS 帧，现在交给对应的处理函数
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1189] [Session:1][Conn] 接收到的客户端的seetting帧，设置的项数为 4
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1254] [Session:1][Conn] 已经设置完毕客户端传来的参数，接下来发送ACK确认帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1553] [Session:1] 开始构建settings_ack帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1561] [Session:1] 已入队 SETTINGS ACK
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:838] [Session:1] 重置当前帧以及还需要读取的字节数量
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:844] [Session:1] 上一帧已经交给处理函数，在strand中顺序处理下一帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:774] [Session:1] 当前准备读取该帧的帧头，初始化缓冲区的长度，预计读取的大小为 9
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:777] [Session:1] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:793] [Session:1] 开始解析帧头
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:801] [Session:1] 帧头解析成功，具体信息如下：[FrameHeader] Len=4, Type=WINDOW_UPDATE, Flags=0x0, StreamID=0
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:808] [Session:1][Conn] 当前帧存在负载，还需要读取 4 字节
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:811] [Session:1][Conn] 继续把读取该帧负载的任务扔到strand顺序执行
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:777] [Session:1] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:834] [Session:1][Conn] 解析帧负载成功，开始处理该帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1049] [Session:1][Conn] 刚刚从客户端解析成功的是 WINDOW_UPDATE 帧，现在交给对应的处理函数
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1596] [Session:1][Conn] 收到 WINDOW_UPDATE, increment=12517377
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1615] [Session:1] 连接级窗口更新: +12517377
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1627] [Session:1] 当前连接窗口为: 12582912
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:838] [Session:1] 重置当前帧以及还需要读取的字节数量
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:844] [Session:1] 上一帧已经交给处理函数，在strand中顺序处理下一帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:774] [Session:1] 当前准备读取该帧的帧头，初始化缓冲区的长度，预计读取的大小为 9
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:777] [Session:1] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:793] [Session:1] 开始解析帧头
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:801] [Session:1] 帧头解析成功，具体信息如下：[FrameHeader] Len=319, Type=HEADERS, Flags=0x25, StreamID=3
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:808] [Session:1][Stream:3] 当前帧存在负载，还需要读取 319 字节
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:811] [Session:1][Stream:3] 继续把读取该帧负载的任务扔到strand顺序执行
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:777] [Session:1] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:834] [Session:1][Stream:3] 解析帧负载成功，开始处理该帧
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:1049] [Session:1][Stream:3] 刚刚从客户端解析成功的是 HEADERS 帧，现在交给对应的处理函数
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:864] [Session:1][Stream:3] 收到 HEADERS 帧, end_stream=true, block_size=314
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Http2Stream.h:397] [Http2StreamManager] 没有这个流，ID为 3
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:886] [Session:1] 当前流不存在，创建一个新的流
+[2026-03-28 21:55:37.948] [info] [thread 23821] [Session.h:918] [Session:1][Stream:3] 开始处理 HEADERS 块解码
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:924] [Session:1][Stream:3] HEADERS 解码成功
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:928] [Session:1][Stream:3]  当前客户端的请求所有内容全在这个header帧里面，直接处理就好了
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:1266] [Session:1][Stream:3] 开始进入业务逻辑处理
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:1274] [Session:1][Stream:3] 处理请求: /
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:1309] [Session:1][Stream:3] 响应已构建完成，并写入流中
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:748] [Session:2] [HTTP/2] 收到前言后发送设置帧设置参数
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:1323] [Session:1][Stream:3] 将交叉写入网卡的操作放入strand中顺序执行
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:1145] [Session:2][Conn] [HTTP/2] 已创建完成设置帧，长度为：0
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:838] [Session:1] 重置当前帧以及还需要读取的字节数量
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:844] [Session:1] 上一帧已经交给处理函数，在strand中顺序处理下一帧
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:774] [Session:2] 当前准备读取该帧的帧头，初始化缓冲区的长度，预计读取的大小为 9
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:777] [Session:2] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:1389] [Session:1][Stream:3] 开始获取响应帧数组
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:1539] [Session:2] 成功向控制帧队列插入 SETTINGS 帧
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:1543] [Session:2] 此时没有数据正在发送，发送该 SETTINGS 帧
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Http2Stream.cpp:26] [Stream:3] 当前的响应如下：HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 91
+
+<h1>服务器运行正常！</h1><a href='/static/upload.html'>点击进入登录系统</a>
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:1462] [Session:2] 将当前要发送的帧丢给strand顺序发送
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Http2Stream.cpp:36] [Session:1][Stream:3] 开始处理响应的头部帧,主要是设置相应的响应行以及响应体
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:793] [Session:2] 开始解析帧头
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:801] [Session:2] 帧头解析成功，具体信息如下：[FrameHeader] Len=24, Type=SETTINGS, Flags=0x0, StreamID=0
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Http2Stream.cpp:58] [Session:1][Stream:3] 开始构建head帧
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:808] [Session:2][Conn] 当前帧存在负载，还需要读取 24 字节
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:811] [Session:2][Conn] 继续把读取该帧负载的任务扔到strand顺序执行
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Http2Stream.cpp:64] [Session:1][Stream:3] 构建head帧结束
+[2026-03-28 21:55:37.949] [info] [thread 23822] [Session.h:777] [Session:2] 读取完消息后交给strand顺序执行去
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Http2Stream.cpp:68] [Session:1][Stream:3] 该响应是否没有body,只用发送Head帧：false
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Http2Stream.cpp:91] [Session:1][Stream:3] 本次响应发送的文件为小文件，大小为 91
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Http2Stream.cpp:238] [Session:1][Stream:3] 返回响应帧数组
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:1392] [Session:1][Stream:3] 获取响应帧数组结束，大小为 1
+[2026-03-28 21:55:37.949] [info] [thread 23821] [Session.h:1462] [Session:1] 将当前�

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>文件上传测试</title></head>
+<body>
+    <h2>上传头像</h2>
+    <input type="file" id="fileInput">
+    <button onclick="uploadFile()">开始上传</button>
+    <div id="result"></div>
+
+    <script>
+        async function uploadFile() {
+            const file = document.getElementById('fileInput').files[0];
+            if (!file) return alert('请先选择文件！');
+
+            // 原生 JS 构造 Multipart 表单数据
+            const formData = new FormData();
+            formData.append('avatar', file); // 这里的 'avatar' 对应 C++ 里的 req.files["avatar"]
+
+            document.getElementById('result').innerText = "上传中...";
+
+            const response = await fetch('/upload', {
+                method: 'POST',
+                body: formData // 注意：不需要自己设置 Content-Type，浏览器会自动设置带 boundary 的
+            });
+
+            const resData = await response.json();
+            document.getElementById('result').innerText = JSON.stringify(resData);
+        }
+    </script>
+</body>
+</html>

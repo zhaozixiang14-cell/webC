@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>WebSocket 聊天室测试</title>
+</head>
+<body>
+    <h2>WebSocket 实时连接</h2>
+    <input type="text" id="msg" placeholder="输入你想发给服务器的话">
+    <button onclick="sendMsg()">发送</button>
+    <div id="log" style="margin-top:20px; color:green;"></div>
+
+    <script>
+        // 连接到我们 C++ 后端的 WebSocket (注意：如果用了 HTTPS，这里要用 wss://)
+        const ws = new WebSocket("wss://127.0.0.1:8443/chat");
+
+        ws.onopen = function() {
+            document.getElementById('log').innerHTML += "🟢 连接成功！<br>";
+        };
+
+        // 接收到 C++ 服务器推送过来的消息！
+        ws.onmessage = function(event) {
+            document.getElementById('log').innerHTML += "📩 " + event.data + "<br>";
+        };
+
+        ws.onclose = function() {
+            document.getElementById('log').innerHTML += "🔴 连接已断开。<br>";
+        };
+
+        function sendMsg() {
+            const msg = document.getElementById('msg').value;
+            ws.send(msg); // 瞬间发送！不需要每次都新建 HTTP 连接
+        }
+    </script>
+</body>
+</html>

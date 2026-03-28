@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>后台管理系统</title>
+    <style>
+        body { font-family: Arial; padding: 50px; text-align: center; background-color: #e9ecef; }
+        .card { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); display: inline-block; }
+        button { margin-top: 20px; padding: 10px 20px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🎉 欢迎进入核心控制台！</h1>
+    <p>如果你能看到这个页面，说明你已经成功通过了 my_crow 框架的 C++ 后端验证。</p>
+    
+    <!-- 用来展示我们带过来的 Token -->
+    <h3 style="color: green;" id="userInfo"></h3>
+
+    <button onclick="logout()">退出登录</button>
+</div>
+
+<script>
+    // 页面加载时，检查一下有没有 Token
+    window.onload = function() {
+        const token = localStorage.getItem("my_token");
+        if (!token) {
+            alert("你还没有登录！正在把你踢回登录页...");
+            window.location.href = "/static/index.html"; // 没登录就踢回去
+        } else {
+            document.getElementById("userInfo").innerText = "你的通行证是: " + token;
+        }
+    }
+
+    // 退出登录：清空 Token 并跳回登录页
+    function logout() {
+        localStorage.removeItem("my_token");
+        window.location.href = "/static/index.html";
+    }
+</script>
+
+</body>
+</html>
