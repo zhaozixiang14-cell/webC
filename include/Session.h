@@ -167,7 +167,11 @@ namespace crow
             SPDLOG_INFO("[Session] 析构函数被调用，会话ID: {}, trace_id: {}", session_id_, trace_id_);
             // 什么都不做，让成员自然析构
             if (clean) {
+                SPDLOG_INFO("[Session] 执行clean回调");
                 clean();
+                SPDLOG_INFO("[Session] clean回调执行完毕");
+            } else {
+                SPDLOG_INFO("[Session] clean回调为空");
             }
         }
 
