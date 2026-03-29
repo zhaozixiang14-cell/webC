@@ -68,7 +68,7 @@ namespace crow
         }
         
         void log_debug(const std::string& msg, uint32_t stream_id = 0) {
-            STREAM_LOG(DEBUG, shared_from_this(), stream_id, "{}", msg);
+            STREAM_LOG(INFO, shared_from_this(), stream_id, "{}", msg);
         }
         
         void log_error(const std::string& msg, uint32_t stream_id = 0) {
@@ -79,7 +79,7 @@ namespace crow
         void mark_stream_processed(uint32_t stream_id) {
             if (stream_manager_) {
                 stream_manager_->update_last_processed_stream_id(stream_id);
-                STREAM_LOG(DEBUG, shared_from_this(), stream_id, "流标记为已成功处理");
+                STREAM_LOG(INFO, shared_from_this(), stream_id, "流标记为已成功处理");
             }
         }
 
@@ -755,7 +755,7 @@ namespace crow
                     }
 
                     std::string str(http2_read_buffer_.begin(), http2_read_buffer_.end());
-                    SESSION_LOG(DEBUG, self, "[HTTP/2] 收到有效连接前言{}",str);
+                    SESSION_LOG(INFO, self, "[HTTP/2] 收到有效连接前言{}",str);
 
                     // 发送服务器连接（SETTINGS 帧）
                     SESSION_LOG(INFO, self, "[HTTP/2] 收到前言后发送设置帧设置参数");
@@ -1166,6 +1166,9 @@ namespace crow
             frame.settings.push_back({ 0x4, 65535 });// SETTINGS_INITIAL_WINDOW_SIZE 初始窗口大小
             frame.settings.push_back({ 0x5, 16384 });// SETTINGS_MAX_FRAME_SIZE 最大帧大小
 
+            // 计算帧长度：每个设置项6字节（2字节标识符 + 4字节值）
+            frame.header.length = static_cast<uint32_t>(frame.settings.size() * 6);
+
             STREAM_LOG(INFO, shared_from_this(), static_cast<uint32_t>(frame.header.stream_id),
                 "[HTTP/2] 已创建完成设置帧，长度为：{}", static_cast<uint32_t>(frame.header.length));
             
@@ -1224,12 +1227,12 @@ namespace crow
                 switch (setting.identifier) {
                     case 0x1: // SETTINGS_HEADER_TABLE_SIZE
                         hpack_encoder_.set_dynamic_table_size(setting.value);
-                        STREAM_LOG(DEBUG, shared_from_this(),
+                        STREAM_LOG(INFO, shared_from_this(),
                             settings_frame->header.get_stream_id(),
                             "客户端设置头部表大小: {}", setting.value);
                         break;
                     case 0x2: // SETTINGS_ENABLE_PUSH
-                        STREAM_LOG(DEBUG, shared_from_this(),
+                        STREAM_LOG(INFO, shared_from_this(),
                             settings_frame->header.get_stream_id(),
                             "客户端设置服务器推送: {}", setting.value);
                         // 服务器推送功能，目前未实现
@@ -1237,7 +1240,7 @@ namespace crow
                     case 0x3: // SETTINGS_MAX_CONCURRENT_STREAMS
                         if (stream_manager_) {
                             stream_manager_->set_max_concurrent_streams(setting.value);
-                            STREAM_LOG(DEBUG, shared_from_this(),
+                            STREAM_LOG(INFO, shared_from_this(),
                                 settings_frame->header.get_stream_id(),
                                 "客户端设置最大并发流数: {}", setting.value);
                         }
@@ -1253,7 +1256,7 @@ namespace crow
                                 }
                                 // 更新初始窗口大小记录
                                 initial_window_size_ = setting.value;
-                                STREAM_LOG(DEBUG, shared_from_this(),
+                                STREAM_LOG(INFO, shared_from_this(),
                                     settings_frame->header.get_stream_id(),
                                     "客户端设置初始窗口大小: {} (delta: {})", setting.value, delta);
                             }
@@ -1267,12 +1270,12 @@ namespace crow
                                               "Invalid MAX_FRAME_SIZE setting");
                             return;
                         }
-                        STREAM_LOG(DEBUG, shared_from_this(),
+                        STREAM_LOG(INFO, shared_from_this(),
                             settings_frame->header.get_stream_id(),
                             "客户端设置最大帧大小: {}", setting.value);
                         break;
                     default:
-                        STREAM_LOG(DEBUG, shared_from_this(),
+                        STREAM_LOG(INFO, shared_from_this(),
                             settings_frame->header.get_stream_id(),
                             "忽略未知设置标识符: {}", setting.identifier);
                         break;
@@ -1404,14 +1407,14 @@ namespace crow
                 http2_ready_streams_.pop_front();
                 http2_streams_in_queue_.erase(stream_id);
 
-                SESSION_LOG(DEBUG, self, "成功拿到要发送的流ID：{}", stream_id);
+                SESSION_LOG(INFO, self, "成功拿到要发送的流ID：{}", stream_id);
 
                 //获取该流
                 auto stream = stream_manager_->get_stream(stream_id);
 
                 if (stream) {
 
-                    STREAM_LOG(DEBUG, self, stream_id,
+                    STREAM_LOG(INFO, self, stream_id,
                         "成功获得该流，当前连接的窗口大小为 {}，当前流的窗口大小为 {}",
                         connection_window_size_, stream->get_window_size());
                     
@@ -1507,13 +1510,13 @@ namespace crow
 
                     if (!ec) {
 
-                        STREAM_LOG(DEBUG, self, stream_id,
+                        STREAM_LOG(INFO, self, stream_id,
                             "已发送{}帧，发送大小为{}", type_name, frame_ptr->size());
                         //🌟 安全关闭修复：检查刚发完的是不是 GOAWAY 帧
                         // 这样就保证了没有任何并发的写入操作进行时关闭 Socket
                         if (frame_ptr->size() >= Http2FrameHeader::SIZE &&
                             (*frame_ptr)[3] == static_cast<uint8_t>(Http2FrameType::GOAWAY)) {
-                            STREAM_LOG(DEBUG, self, stream_id,"GOAWAY 帧已发送完毕，安全断开连接");
+                            STREAM_LOG(INFO, self, stream_id,"GOAWAY 帧已发送完毕，安全断开连接");
                             // asio::error_code ignore_ec;
                             // socket_.lowest_layer().shutdown(asio::ip::tcp::socket::shutdown_both, ignore_ec);
                             // socket_.lowest_layer().close(ignore_ec);
@@ -1525,7 +1528,7 @@ namespace crow
                         do_http2_write_next(); // 发送成功，递归处理下一个帧
                     } else {
                         if (ec != asio::error::operation_aborted) {
-                            STREAM_LOG(DEBUG, self, stream_id,"发送{}帧失败: {}",type_name, ec.message());
+                            STREAM_LOG(INFO, self, stream_id,"发送{}帧失败: {}",type_name, ec.message());
                         }
                         http2_write_in_progress_ = false;
                         // 写失败也触发错误处理，确保连接正确关闭
@@ -1545,11 +1548,11 @@ namespace crow
 
              // 修复3：外部应该使用 frame 而不是未定义的 f
             if (frame.size() > 3) {
-                SESSION_LOG(DEBUG, self, "将 {} 帧放到strand的工作队列，长度为 {}", 
+                SESSION_LOG(INFO, self, "将 {} 帧放到strand的工作队列，长度为 {}", 
                             Http2Frame::type_to_string(frame[3]), frame.size());
             }
             
-            //SESSION_LOG(DEBUG, self, "将 {} 帧放到strand的工作队列，长度为 {}", Http2Frame::type_to_string(f[3]), f.size());
+            //SESSION_LOG(INFO, self, "将 {} 帧放到strand的工作队列，长度为 {}", Http2Frame::type_to_string(f[3]), f.size());
 
             //将匿名函数（执行入队的操作）仍给strand顺序执行
             asio::post(strand_, [this, self, f = std::move(frame)]() mutable {
@@ -1559,8 +1562,8 @@ namespace crow
                 */
 
                  // 如果帧太小，无法判断类型，直接拒绝
-                if (f.size() <= Http2FrameHeader::SIZE) {
-                    SESSION_LOG(DEBUG, self, "连接关闭时收到过小帧，大小: {}", f.size());
+                if (f.size() < Http2FrameHeader::SIZE) {
+                    SESSION_LOG(INFO, self, "连接关闭时收到过小帧，大小: {}", f.size());
                     return;
                 }
 
@@ -1569,12 +1572,12 @@ namespace crow
                     
                     // 检查帧类型
                     if (f[3] != static_cast<uint8_t>(Http2FrameType::GOAWAY)) {
-                        SESSION_LOG(DEBUG, self, "连接关闭时丢弃非GOAWAY帧，类型: {}", Http2Frame::type_to_string(f[3]));
+                        SESSION_LOG(INFO, self, "连接关闭时丢弃非GOAWAY帧，类型: {}", Http2Frame::type_to_string(f[3]));
                         return;
                     }
                     
                     // 只有GOAWAY帧能通过
-                    SESSION_LOG(DEBUG, self, "连接关闭时允许GOAWAY帧");
+                    SESSION_LOG(INFO, self, "连接关闭时允许GOAWAY帧");
                 }
 
 
@@ -1593,6 +1596,7 @@ namespace crow
 
         //给客户端发出设置帧的确认信号
         void send_http2_settings_ack() {
+            ScopedTimer timer("send_http2_ping_ack,发送setting ack帧", shared_from_this());
             SESSION_LOG(INFO, shared_from_this(), "开始构建settings_ack帧");
             SettingsFrame frame{};
             frame.header.type = static_cast<uint8_t>(Http2FrameType::SETTINGS);
@@ -1819,8 +1823,9 @@ namespace crow
 
         // 辅助函数：发送 PING ACK
         void send_http2_ping_ack(const std::vector<uint8_t>& opaque_data) {
+            ScopedTimer timer("send_http2_ping_ack,发送ping ack帧", shared_from_this());
             if (opaque_data.size() != 8) {
-                SESSION_LOG(ERROR, shared_from_this(), "PING 数据必须为8字节");
+                SESSION_LOG(ERROR, shared_from_this(), "发生错误，PING 数据必须为8字节");
                 return;
             }
 
@@ -1850,7 +1855,8 @@ namespace crow
         */
         void send_http2_goaway(uint32_t error_code, uint32_t last_stream_id = 0,
             const std::string& debug_data = "") {
-            
+            ScopedTimer timer("send_http2_goaway,发送goaway帧", shared_from_this());
+
             std::vector<uint8_t> payload;
             payload.resize(8 + debug_data.size());
 
@@ -1892,6 +1898,8 @@ namespace crow
         
         // 辅助函数：发送 RST_STREAM 帧
         void send_http2_rst_stream(uint32_t stream_id, uint32_t error_code) {
+            ScopedTimer timer("send_http2_rst_stream,发送rst帧", shared_from_this());
+
             std::vector<uint8_t> payload(4);
 
             // 错误码

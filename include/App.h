@@ -225,7 +225,7 @@ namespace crow
         //启动服务器
        void run() {
             // 初始化日志系统（优先使用环境变量LOG_LEVEL）
-            Logger::init("asio_http2", "./logs");
+            Logger::init("asio_http2", "../logs");
     
            
            asio::error_code ec;
@@ -298,7 +298,7 @@ namespace crow
                         }
                         //构造会话
                         auto session = std::make_shared<Session>(std::move(*sock), router_, middlewares_);
-                        SPDLOG_DEBUG("[主线程] session{} 已创建 ", session->get_session_id());
+                        SPDLOG_INFO("[主线程] session{} 已创建 ", session->get_session_id());
                         //当会话结束时执行的回调函数
                         session->setClean([this, io_work_ptr]() {
                             workPool_->remove_task(io_work_ptr); //将工作线程中的任务-1

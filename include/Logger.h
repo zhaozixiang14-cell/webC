@@ -19,7 +19,7 @@ namespace crow {
         */
         static void init(const std::string& name = "asio_server",
                         const std::string& log_dir = "../logs",
-                        spdlog::level::level_enum level = spdlog::level::info) {
+                        spdlog::level::level_enum level = spdlog::level::trace) {
 
 
             // 从环境变量读取配置

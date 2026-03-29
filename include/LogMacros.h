@@ -88,10 +88,9 @@ namespace crow {
             start_(std::chrono::steady_clock::now()) {
 
             if (session_) {
-                SPDLOG_DEBUG("[Session:{}] {} start",
-                    get_session_id_from_ptr(session_), operation_);
+                SPDLOG_INFO("[Session:{}] {} start",get_session_id_from_ptr(session_),operation_);
             } else {
-                SPDLOG_DEBUG("[Session:unknown] {} start", operation_);
+                SPDLOG_INFO("[Session:unknown] {} start", operation_);
             }
 
         }
@@ -107,10 +106,10 @@ namespace crow {
             auto duration = std::chrono::duration_cast<std::chrono::microseconds>(end - start_);
 
             if (session_) {
-                SPDLOG_DEBUG("[Session:{}] {} completed in {}μs",
+                SPDLOG_INFO("[Session:{}] {} completed in {}μs",
                             get_session_id_from_ptr(session_), operation_, duration.count());
             } else {
-                SPDLOG_DEBUG("{} completed in {}μs", operation_, duration.count());
+                SPDLOG_INFO("{} completed in {}μs", operation_, duration.count());
             }
         }
         
