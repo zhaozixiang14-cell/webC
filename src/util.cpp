@@ -2,6 +2,14 @@
 
 namespace crow {
 
+/**
+ * @brief 根据文件路径推导 MIME 类型
+ * 
+ * 通过文件扩展名判断内容类型，用于 HTTP 响应的 Content-Type 头。
+ * 
+ * @param path 文件路径
+ * @return MIME 类型字符串，未知类型返回 "application/octet-stream"
+ */
 std::string get_mime_type(const std::string& path) {
     size_t pos = path.find_last_of('.');
     if (pos == std::string::npos) {
@@ -27,6 +35,14 @@ std::string get_mime_type(const std::string& path) {
 
 namespace ws_util {
 
+/**
+ * @brief Base64 编码器
+ * 
+ * 将二进制数据编码为 Base64 字符串，用于 WebSocket 握手等场景。
+ * 
+ * @param data 待编码的二进制数据
+ * @return Base64 编码后的字符串
+ */
 std::string base64_encode(const std::vector<uint8_t>& data) {
     static const char* b64_chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string ret;
@@ -54,6 +70,14 @@ std::string base64_encode(const std::vector<uint8_t>& data) {
     return ret;
 }
 
+/**
+ * @brief SHA-1 哈希算法
+ * 
+ * 实现标准的 SHA-1 哈希函数，用于生成消息摘要。
+ * 
+ * @param data 输入数据
+ * @return 20 字节的哈希值
+ */
 std::vector<uint8_t> sha1(const std::string& data) {
     uint32_t h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
     std::vector<uint8_t> buffer(data.begin(), data.end());
@@ -93,7 +117,17 @@ std::vector<uint8_t> sha1(const std::string& data) {
     return hash;
 }
 
+/**
+ * @brief 计算 WebSocket 握手 Accept-Key
+ * 
+ * 根据 RFC 6455 规范，将客户端发送的 Sec-WebSocket-Key 转换为 Accept-Key。
+ * 算法：将 client_key 与固定魔法字符串拼接后进行 SHA-1 哈希，再进行 Base64 编码。
+ * 
+ * @param client_key 客户端发送的 Sec-WebSocket-Key
+ * @return 计算后的 Accept-Key
+ */
 std::string calculate_accept_key(const std::string& client_key) {
+    // 魔法字符串，RFC 6455 官方规定，绝不能改！
     std::string magic = client_key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     return base64_encode(sha1(magic));
 }

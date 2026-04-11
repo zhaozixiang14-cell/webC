@@ -3,6 +3,11 @@
             
 namespace crow {
 
+/**
+ * @brief 构造函数，初始化工作线程池
+ * 
+ * @param nums 工作线程数量
+ */
 workPool::workPool(int nums) : work_thread_nums(nums) {
     work_guards_.reserve(nums);
     io_contexts_.reserve(nums);
@@ -16,6 +21,11 @@ workPool::workPool(int nums) : work_thread_nums(nums) {
     }
 }
 
+/**
+ * @brief 启动工作线程池
+ * 
+ * 为每个 io_context 创建工作线程并启动事件循环
+ */
 void workPool::init() {
     for (int i = 0; i < work_thread_nums; ++i) {
         workthreads.emplace_back([this, i]() {
@@ -25,6 +35,13 @@ void workPool::init() {
     SPDLOG_INFO("[WORKPOLL]  {}个工作线程池初始化完成", work_thread_nums);
 }
 
+/**
+ * @brief 获取任务最少的工作线程（负载均衡）
+ * 
+ * 使用简单的轮询策略，选择当前任务数最少的工作线程
+ * 
+ * @return 选中的 io_context 引用
+ */
 asio::io_context& workPool::get_work_thread() {
     int id = 0;
     int mintask = task_nums[id]->load();
@@ -39,6 +56,13 @@ asio::io_context& workPool::get_work_thread() {
     return *io_contexts_[id];
 }
 
+/**
+ * @brief 任务完成后减少计数
+ * 
+ * 当工作线程完成一个任务时调用，减少对应线程的任务计数
+ * 
+ * @param io 完成任务的 io_context 指针
+ */
 void workPool::remove_task(asio::io_context* io) {
     for (int i = 0; i < work_thread_nums; ++i) {
         if (io_contexts_[i].get() == io) {
@@ -49,6 +73,13 @@ void workPool::remove_task(asio::io_context* io) {
     }
 }
 
+/**
+ * @brief 优雅关闭工作线程池
+ * 
+ * 1. 释放 work_guard，允许 io_context.run() 在任务完成后退出
+ * 2. 停止所有 io_context 事件循环
+ * 3. 等待所有工作线程退出
+ */
 void workPool::stop() {
     work_guards_.clear();
     for (auto& io : io_contexts_) {

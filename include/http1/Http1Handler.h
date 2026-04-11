@@ -81,10 +81,9 @@ private:
 
     /**
      * @brief 异步发送响应
-     * @param req 请求对象（用于日志记录）
      * @param res 响应对象
      */
-    void do_write(Request& req, Response& res);
+    void do_write(Response& res);
 
     /**
      * @brief 异步发送文件数据

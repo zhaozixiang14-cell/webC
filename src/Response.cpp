@@ -2,6 +2,17 @@
 
 namespace crow {
 
+/**
+ * @brief 构建完整的 HTTP 响应
+ * 
+ * 将 Response 对象转换为标准 HTTP 响应字符串格式，包括：
+ * - 状态行（版本 + 状态码）
+ * - 响应头部
+ * - 空行（分隔头部和体）
+ * - 响应体（可选）
+ * 
+ * @return 完整的 HTTP 响应字符串
+ */
 std::string Response::to_string() {
     std::ostringstream os;
 
@@ -38,6 +49,13 @@ std::string Response::to_string() {
     return os.str();
 }
 
+/**
+ * @brief 一键返回 JSON 数据，并设置正确的 JSON 头
+ * 
+ * 将 JSON 对象序列化并设置为响应体，同时自动设置 Content-Type 为 application/json。
+ * 
+ * @param j 要序列化的 JSON 对象
+ */
 void Response::write_json(const json& j) {
     body = j.dump();
     headers["content-type"] = "application/json; charset=utf-8";

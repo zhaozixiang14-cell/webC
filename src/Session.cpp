@@ -73,9 +73,11 @@ void Session::start() {
 }
 
 void Session::detect_protocol_and_start() {
-    socket_.async_handshake(asio::ssl::stream_base::server,
-        [this, self = shared_from_this()](const asio::error_code& ec) {
-            if (!ec) {
+  socket_.async_handshake(
+      asio::ssl::stream_base::server,
+      [this, self = shared_from_this()](const asio::error_code &ec) {
+        if (!ec) {
+                // 握手成功并检查协议，创建对应处理器
                 const char* proto = static_cast<const char*>(SSL_get_app_data(socket_.native_handle()));
                 
                 ProtocolType protocol_type;

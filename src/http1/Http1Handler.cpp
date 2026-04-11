@@ -28,45 +28,78 @@ void Http1Handler::do_read() {
         });
 }
 
+// 解析请求并处理（支持粘包处理）
 void Http1Handler::parse_and_handle() {
-    size_t pos = read_buffer_.find("\r\n\r\n");
-    if (pos == std::string::npos) {
-        do_read();
-        return;
-    }
+    // 循环处理缓冲区中的所有请求（处理粘包）
+    while (!read_buffer_.empty()) {
+        // 1. 查找请求头结束位置
+        size_t header_end = read_buffer_.find("\r\n\r\n");
+        if (header_end == std::string::npos) {
+            // 请求头不完整，继续读取
+            do_read();
+            return;
+        }
 
-    std::string request_data = read_buffer_.substr(0, pos);
-    read_buffer_ = read_buffer_.substr(pos + 4);
+        // 2. 解析请求头
+        std::string header_data = read_buffer_.substr(0, header_end);
+        Request req;
+        
+        if (!parse_request_header(header_data, req)) {
+            Response res;
+            res.status = HttpStatus::BAD_REQUEST;
+            res.body = "Bad Request";
+            send_response(res);
+            return;
+        }
 
-    Request req;
-    if (!parse_request(request_data, req)) {
+        // 3. 计算请求体长度
+        size_t content_length = 0;
+        auto it = req.headers.find("content-length");
+        if (it != req.headers.end()) {
+            try {
+                content_length = std::stoull(it->second);
+            } catch (...) {
+                Response res;
+                res.status = HttpStatus::BAD_REQUEST;
+                res.body = "Invalid Content-Length";
+                send_response(res);
+                return;
+            }
+        }
+
+        // 4. 检查请求体是否完整（从 \r\n\r\n 之后开始计算）
+        size_t total_request_size = header_end + 4 + content_length;
+        if (read_buffer_.size() < total_request_size) {
+            // 请求体不完整，继续读取
+            do_read();
+            return;
+        }
+
+        // 5. 提取请求体并解析
+        std::string body_data = read_buffer_.substr(header_end + 4, content_length);
+        parse_request_body(req, body_data);
+
+        // 6. 从缓冲区移除已处理的请求（防止粘包）
+        read_buffer_ = read_buffer_.substr(total_request_size);
+
+        // 7. 处理当前请求
         Response res;
-        res.status = HttpStatus::BAD_REQUEST;
-        res.body = "Bad Request";
-        send_response(res);
+        handle_request(req, res);
+        
+        // 注意：handle_request 会调用 send_response，send_response 完成后会根据 keep_alive 决定是否继续
+        // 如果是短连接，send_response 后会关闭连接，不会回到这里
+        // 如果是长连接，send_response 完成后会调用 start() -> do_read() -> parse_and_handle()
+        // 所以这里不需要递归调用，直接返回让 send_response 处理
         return;
     }
-
-    size_t content_length = 0;
-    auto it = req.headers.find("content-length");
-    if (it != req.headers.end()) {
-        content_length = std::stoull(it->second);
-    }
-
-    if (read_buffer_.size() < content_length) {
-        do_read();
-        return;
-    }
-
-    if (content_length > 0) {
-        req.body = read_buffer_.substr(0, content_length);
-        read_buffer_ = read_buffer_.substr(content_length);
-    }
-
-    Response res;
-    handle_request(req, res);
+    
+    // 缓冲区为空，继续读取
+    do_read();
 }
 
+// 处理请求，根据路由匹配处理函数
+// 调用中间件的 before_handle 和 after_handle 方法
+// 发送响应
 void Http1Handler::handle_request(Request& req, Response& res) {
     for (auto& mw : middlewares_) {
         mw->before_handle(req, res);
@@ -87,6 +120,8 @@ void Http1Handler::handle_request(Request& req, Response& res) {
     send_response(res);
 }
 
+// 发送响应
+// 支持文件响应和字符串响应
 void Http1Handler::send_response(Response& res) {
     if (!res.file_path.empty()) {
         std::ifstream ifs(res.file_path, std::ios::binary);
@@ -99,9 +134,8 @@ void Http1Handler::send_response(Response& res) {
             res.headers["Content-Type"] = get_mime_type(res.file_path);
             
             std::string response = res.to_string();
-            Request dummy_req;
             asio::async_write(session_->get_socket(), asio::buffer(response),
-                [this, self = session_, file_path = res.file_path, dummy_req](const asio::error_code& ec, size_t) {
+                [this, self = session_, file_path = res.file_path](const asio::error_code& ec, size_t) {
                     if (!ec) {
                         ifs_ = std::make_shared<std::ifstream>(file_path, std::ios::binary);
                         do_write_file(false);
@@ -110,23 +144,29 @@ void Http1Handler::send_response(Response& res) {
         } else {
             res.status = HttpStatus::INTERNAL_SERVER_ERROR;
             res.body = "Internal Server Error";
-            Request dummy_req;
-            do_write(dummy_req, res);
+            do_write(res);
         }
     } else {
-        Request dummy_req;
-        do_write(dummy_req, res);
+        do_write(res);
     }
 }
 
-void Http1Handler::do_write(Request& req, Response& res) {
+void Http1Handler::do_write(Response& res) {
     std::string response = res.to_string();
+    
+    // 检查是否需要保持连接
+    bool keep_alive = false;
+    auto conn_it = res.headers.find("Connection");
+    if (conn_it != res.headers.end()) {
+        keep_alive = (conn_it->second == "keep-alive");
+    }
+    
     asio::async_write(session_->get_socket(), asio::buffer(response),
-        [this, self = session_, keep_alive = res.headers.count("Connection") && 
-         res.headers["Connection"] == "keep-alive"](const asio::error_code& ec, size_t) {
+        [this, self = session_, keep_alive](const asio::error_code& ec, size_t) {
             if (!ec) {
                 if (keep_alive) {
-                    start();
+                    // 长连接：继续处理缓冲区中的请求（如果有）或等待新请求
+                    parse_and_handle();
                 } else {
                     close();
                 }
@@ -137,6 +177,8 @@ void Http1Handler::do_write(Request& req, Response& res) {
 }
 
 void Http1Handler::do_write_file(bool keep_alive) {
+    //private: char file_buffer_[32768] 大小固定，用于读取文件内容
+    // 每次读取32768字节，直到文件结束
     ifs_->read(file_buffer_, sizeof(file_buffer_));
     size_t bytes_read = ifs_->gcount();
     

@@ -2,6 +2,13 @@
 
 namespace crow {
 
+/**
+ * @brief 将请求对象转换为 HTTP 请求字符串
+ * 
+ * 用于调试和日志记录，输出完整的 HTTP 请求格式。
+ * 
+ * @return HTTP 请求字符串
+ */
 std::string Request::to_string() {
     std::ostringstream oss;
 
@@ -32,6 +39,13 @@ std::string Request::to_string() {
     return oss.str();
 }
 
+/**
+ * @brief 将请求体解析为 JSON 对象
+ * 
+ * 尝试将 body 解析为 JSON 格式，解析失败时返回空 JSON 对象。
+ * 
+ * @return 解析后的 JSON 对象，失败返回空对象
+ */
 json Request::get_json() {
     try {
         if (body.empty()) {
