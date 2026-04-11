@@ -1,6 +1,6 @@
 #include "../include/WorkPool.h"
 #include "../include/Logger.h"
-
+            
 namespace crow {
 
 workPool::workPool(int nums) : work_thread_nums(nums) {

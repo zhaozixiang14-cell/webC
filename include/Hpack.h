@@ -1,3 +1,15 @@
+/**
+ * @file Hpack.h
+ * @brief HPACK 头部压缩实现
+ * 
+ * 该文件实现了 HTTP/2 协议中的 HPACK 头部压缩算法，包括：
+ * - 静态字典表（Static Table）：预定义的常用头部字段
+ * - 动态字典表（Dynamic Table）：运行时动态更新的头部字段
+ * - Huffman 编码/解码：用于字符串压缩
+ * - 编码器（HpackEncoder）：将头部编码为 HPACK 格式
+ * - 解码器（HpackDecoder）：将 HPACK 格式解码为头部
+ */
+
 #pragma once
 #include <cstdint>
 #include <vector>
@@ -13,10 +25,21 @@
 
 namespace crow
 {
+    /**
+     * @brief 敏感头部字段集合
+     * 
+     * 这些头部字段包含敏感信息，不应添加到动态字典表中。
+     */
     const std::unordered_set<std::string> sensitive_headers = {
         "cookie", "authorization", "proxy-authorization", "set-cookie"
     };
 
+    /**
+     * @brief HPACK 静态字典表
+     * 
+     * 包含 HTTP/2 规范定义的 61 个预定义头部字段，索引从 1 开始。
+     * 索引 0 保留用于特殊用途。
+     */
     const std::vector<std::pair<std::string, std::string>> static_table = {
         {"", ""},
         {":authority", ""}, {":method", "GET"}, {":method", "POST"},
@@ -41,6 +64,12 @@ namespace crow
         {"www-authenticate", ""}
     };
 
+    /**
+     * @brief Huffman 编码表
+     * 
+     * 包含 257 个符号的 Huffman 编码（0-255 为字节值，256 为结束标记）。
+     * 每个条目包含编码值和编码长度。
+     */
     const std::array<std::pair<uint32_t, uint8_t>, 257> huffman_codes = {{
         {0x1ff8, 13},      {0x7fffd8, 23},    {0xfffffe2, 28},   {0xfffffe3, 28},
         {0xfffffe4, 28},   {0xfffffe5, 28},   {0xfffffe6, 28},   {0xfffffe7, 28},
@@ -109,80 +138,242 @@ namespace crow
         {0x3fffffff, 30}
     }};
 
-class HpackDecoder {
-public:
-    HpackDecoder() = default;
+    /**
+     * @brief HPACK 解码器类
+     * 
+     * 负责将 HPACK 编码的头部块解码为头部键值对。
+     */
+    class HpackDecoder {
+    public:
+        /**
+         * @brief 构造函数
+         */
+        HpackDecoder() = default;
 
-    bool decode(const uint8_t* data, size_t length,
-        std::unordered_map<std::string, std::string>& headers);
+        /**
+         * @brief 解码 HPACK 头部块
+         * 
+         * 将二进制数据解码为头部键值对映射。
+         * @param data 编码数据指针
+         * @param length 数据长度
+         * @param headers 输出的头部映射
+         * @return 解码成功返回 true
+         */
+        bool decode(const uint8_t* data, size_t length,
+            std::unordered_map<std::string, std::string>& headers);
 
-    void set_dynamic_table_size(size_t size) { max_dynamic_table_size_ = size; }
-    size_t get_dynamic_table_size() const { return dynamic_table_.size(); }
+        /**
+         * @brief 设置动态表最大大小
+         * @param size 最大大小
+         */
+        void set_dynamic_table_size(size_t size) { max_dynamic_table_size_ = size; }
 
-    void reset_dynamic_table() {
-        dynamic_table_.clear();
-        dynamic_table_size_ = 0;
-    }
+        /**
+         * @brief 获取动态表当前大小
+         * @return 当前条目数量
+         */
+        size_t get_dynamic_table_size() const { return dynamic_table_.size(); }
 
-private:
-    bool decode_field(const uint8_t*& data, size_t& remaining,
-        std::unordered_map<std::string, std::string>& headers);
+        /**
+         * @brief 重置动态表
+         */
+        void reset_dynamic_table() {
+            dynamic_table_.clear();
+            dynamic_table_size_ = 0;
+        }
 
-    uint64_t read_integer(const uint8_t*& data, size_t& remaining,
-        uint8_t prefix_bits);
+    private:
+        /**
+         * @brief 解码单个头部字段
+         * @param data 数据指针（引用传递，会被修改）
+         * @param remaining 剩余长度（引用传递，会被修改）
+         * @param headers 输出的头部映射
+         * @return 解码成功返回 true
+         */
+        bool decode_field(const uint8_t*& data, size_t& remaining,
+            std::unordered_map<std::string, std::string>& headers);
 
-    std::string read_string(const uint8_t*& data, size_t& remaining);
+        /**
+         * @brief 读取整数
+         * 
+         * 根据前缀位数读取可变长度编码的整数。
+         * @param data 数据指针（引用传递，会被修改）
+         * @param remaining 剩余长度（引用传递，会被修改）
+         * @param prefix_bits 前缀位数
+         * @return 读取的整数值
+         */
+        uint64_t read_integer(const uint8_t*& data, size_t& remaining,
+            uint8_t prefix_bits);
 
-    bool get_indexed_field(uint64_t index,
-        std::string& name, std::string& value);
+        /**
+         * @brief 读取字符串
+         * 
+         * 读取可能经过 Huffman 编码的字符串。
+         * @param data 数据指针（引用传递，会被修改）
+         * @param remaining 剩余长度（引用传递，会被修改）
+         * @return 解码后的字符串
+         */
+        std::string read_string(const uint8_t*& data, size_t& remaining);
 
-    void add_to_dynamic_table(const std::string& name, const std::string& value);
+        /**
+         * @brief 根据索引获取头部字段
+         * 
+         * 从静态表或动态表中获取指定索引的头部字段。
+         * @param index 索引值
+         * @param name 输出的字段名
+         * @param value 输出的字段值
+         * @return 获取成功返回 true
+         */
+        bool get_indexed_field(uint64_t index,
+            std::string& name, std::string& value);
 
-    std::string huffman_decode(const uint8_t* data, size_t length);
+        /**
+         * @brief 添加到动态表
+         * 
+         * 将头部字段添加到动态表，若超过最大大小则进行淘汰。
+         * @param name 字段名
+         * @param value 字段值
+         */
+        void add_to_dynamic_table(const std::string& name, const std::string& value);
 
-private:
-    std::vector<std::pair<std::string, std::string>> dynamic_table_;
-    size_t dynamic_table_size_ = 0;
-    size_t max_dynamic_table_size_ = 4096;
-};
+        /**
+         * @brief Huffman 解码
+         * 
+         * 将 Huffman 编码的二进制数据解码为字符串。
+         * @param data 编码数据
+         * @param length 数据长度
+         * @return 解码后的字符串
+         */
+        std::string huffman_decode(const uint8_t* data, size_t length);
 
-class HpackEncoder {
-public:
-    HpackEncoder() = default;
-
-    std::vector<uint8_t> encode(const std::string& name, const std::string& value, bool is_sensitive = false);
-
-    std::vector<uint8_t> encode(const std::unordered_map<std::string, std::string>& headers);
-
-    void set_dynamic_table_size(size_t size) { max_dynamic_table_size_ = size; }
-
-private:
-    enum class EncodingMethod {
-        INDEXED,
-        LITERAL_WITH_INDEX,
-        LITERAL
+    private:
+        std::vector<std::pair<std::string, std::string>> dynamic_table_;  ///< 动态字典表
+        size_t dynamic_table_size_ = 0;         ///< 当前动态表条目数
+        size_t max_dynamic_table_size_ = 4096;  ///< 动态表最大大小（字节）
     };
 
-    EncodingMethod choose_encoding(const std::string& name, const std::string& value,
-        uint64_t& out_index, bool& out_full_match);
+    /**
+     * @brief HPACK 编码器类
+     * 
+     * 负责将头部键值对编码为 HPACK 格式的二进制数据。
+     */
+    class HpackEncoder {
+    public:
+        /**
+         * @brief 构造函数
+         */
+        HpackEncoder() = default;
 
-    uint64_t find_full_match(const std::string& name, const std::string& value);
+        /**
+         * @brief 编码单个头部字段
+         * @param name 字段名
+         * @param value 字段值
+         * @param is_sensitive 是否为敏感字段（不添加到动态表）
+         * @return 编码后的二进制数据
+         */
+        std::vector<uint8_t> encode(const std::string& name, const std::string& value, bool is_sensitive = false);
 
-    uint64_t find_name_match(const std::string& name);
+        /**
+         * @brief 编码头部映射
+         * 
+         * 将头部映射编码为 HPACK 格式。
+         * @param headers 头部映射
+         * @return 编码后的二进制数据
+         */
+        std::vector<uint8_t> encode(const std::unordered_map<std::string, std::string>& headers);
 
-    void write_integer(std::vector<uint8_t>& output, uint64_t value,
-        uint8_t prefix_bits, uint8_t first_byte);
+        /**
+         * @brief 设置动态表最大大小
+         * @param size 最大大小
+         */
+        void set_dynamic_table_size(size_t size) { max_dynamic_table_size_ = size; }
 
-    void write_string(std::vector<uint8_t>& output, const std::string& str, bool huffman);
+    private:
+        /**
+         * @brief 编码方法枚举
+         */
+        enum class EncodingMethod {
+            INDEXED,           ///< 完全匹配索引
+            LITERAL_WITH_INDEX,///< 名称匹配索引，值字面量
+            LITERAL            ///< 完全字面量
+        };
 
-    std::vector<uint8_t> huffman_encode(const std::string& str);
+        /**
+         * @brief 选择编码方法
+         * 
+         * 根据头部字段在静态表和动态表中的匹配情况选择最优编码方式。
+         * @param name 字段名
+         * @param value 字段值
+         * @param out_index 输出匹配的索引
+         * @param out_full_match 是否完全匹配
+         * @return 选择的编码方法
+         */
+        EncodingMethod choose_encoding(const std::string& name, const std::string& value,
+            uint64_t& out_index, bool& out_full_match);
 
-    void add_to_dynamic_table(const std::string& name, const std::string& value);
+        /**
+         * @brief 查找完全匹配
+         * 
+         * 在静态表和动态表中查找名称和值都匹配的条目。
+         * @param name 字段名
+         * @param value 字段值
+         * @return 匹配的索引（0 表示未找到）
+         */
+        uint64_t find_full_match(const std::string& name, const std::string& value);
 
-private:
-    std::vector<std::pair<std::string, std::string>> dynamic_table_;
-    size_t dynamic_table_size_ = 0;
-    size_t max_dynamic_table_size_ = 4096;
-};
+        /**
+         * @brief 查找名称匹配
+         * 
+         * 在静态表和动态表中查找名称匹配的条目。
+         * @param name 字段名
+         * @return 匹配的索引（0 表示未找到）
+         */
+        uint64_t find_name_match(const std::string& name);
+
+        /**
+         * @brief 写入整数
+         * 
+         * 将整数编码为可变长度格式。
+         * @param output 输出缓冲区
+         * @param value 整数值
+         * @param prefix_bits 前缀位数
+         * @param first_byte 第一个字节的初始值
+         */
+        void write_integer(std::vector<uint8_t>& output, uint64_t value,
+            uint8_t prefix_bits, uint8_t first_byte);
+
+        /**
+         * @brief 写入字符串
+         * 
+         * 将字符串写入输出缓冲区，可选使用 Huffman 编码。
+         * @param output 输出缓冲区
+         * @param str 字符串
+         * @param huffman 是否使用 Huffman 编码
+         */
+        void write_string(std::vector<uint8_t>& output, const std::string& str, bool huffman);
+
+        /**
+         * @brief Huffman 编码
+         * 
+         * 将字符串编码为 Huffman 格式。
+         * @param str 输入字符串
+         * @return 编码后的二进制数据
+         */
+        std::vector<uint8_t> huffman_encode(const std::string& str);
+
+        /**
+         * @brief 添加到动态表
+         * 
+         * 将头部字段添加到动态表。
+         * @param name 字段名
+         * @param value 字段值
+         */
+        void add_to_dynamic_table(const std::string& name, const std::string& value);
+
+    private:
+        std::vector<std::pair<std::string, std::string>> dynamic_table_;  ///< 动态字典表
+        size_t dynamic_table_size_ = 0;         ///< 当前动态表条目数
+        size_t max_dynamic_table_size_ = 4096;  ///< 动态表最大大小（字节）
+    };
 
 } // namespace crow
