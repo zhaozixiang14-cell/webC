@@ -50,6 +50,26 @@ void Http2Handler::send_settings_ack() {
     do_http2_write_next();
 }
 
+/**
+ * HTTP/2 帧解析流程：
+ * 
+ * frame_bytes_needed_ 状态机说明：
+ *   - 初始值 = 0：没有正在解析的帧，接下来要读 9 字节固定帧头
+ *   - 读完 9 字节帧头后：解析出帧长度 header.length
+ *   - 计算：总需要字节 = 9 + length
+ *   - frame_bytes_needed_ = 总字节 - 已读字节
+ *   - 继续读负载，每读一点就减少这个值
+ *   - 值 = 0：一个完整的帧读取完毕，可以解析处理了
+ * 
+ * HTTP/2 帧格式：
+ * +-----------------------------------------------+
+ * | Length (24 bits) | Type (8) | Flags (8)      |
+ * +-----------------------------------------------+
+ * | Stream ID (31 bits) + Reserved (1 bit)        |
+ * +-----------------------------------------------+
+ * | Frame Payload (variable length)               |
+ * +-----------------------------------------------+
+ */
 void Http2Handler::do_read_frame() {
     if (frame_bytes_needed_ == 0) {
         frame_bytes_needed_ = 9;

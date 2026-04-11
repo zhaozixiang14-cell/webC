@@ -84,6 +84,12 @@ public:
      */
     void send_ws_message(const std::string& message) override;
 
+    /**
+     * @brief 设置 WebSocket 路由规则
+     * @param rule 路由规则指针
+     */
+    void set_ws_rule(WebSocketRule* rule) { ws_rule_ = rule; }
+
 private:
     /**
      * @brief 异步读取 WebSocket 帧头部

@@ -138,6 +138,26 @@ namespace crow
         void setClean(std::function<void()> fun);
 
         /**
+         * @brief 切换协议处理器
+         * 
+         * 用于在运行时切换协议，例如从 HTTP/1.1 升级到 WebSocket。
+         * @param handler 新的协议处理器
+         */
+        void set_protocol_handler(std::unique_ptr<ProtocolHandler> handler);
+
+        /**
+         * @brief 获取路由管理器引用
+         * @return 路由管理器引用
+         */
+        Route& get_router();
+
+        /**
+         * @brief 获取中间件列表
+         * @return 中间件列表引用
+         */
+        std::vector<std::shared_ptr<IMiddleware>>& get_middlewares();
+
+        /**
          * @brief 析构函数
          * 
          * 清理协议处理器和其他资源。

@@ -1,8 +1,6 @@
 #include "../include/ProtocolHandler.h"
 #include "../include/http1/Http1Handler.h"
 #include "../include/http2/Http2Handler.h"
-#include "../include/websocket/WebSocketHandler.h"
-#include "../include/Session.h"
 
 namespace crow {
 
@@ -19,9 +17,6 @@ std::unique_ptr<ProtocolHandler> ProtocolHandlerFactory::create_handler(
         
         case ProtocolType::HTTP_2_0:
             return std::make_unique<http2::Http2Handler>(session, router, std::move(middlewares));
-        
-        case ProtocolType::WEBSOCKET:
-            return std::make_unique<websocket::WebSocketHandler>(session, router, std::move(middlewares));
         
         default:
             return nullptr;

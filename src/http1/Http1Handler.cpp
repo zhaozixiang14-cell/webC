@@ -3,6 +3,7 @@
 #include "../../include/Request.h"
 #include "../../include/Response.h"
 #include "../../include/util.h"
+#include "../../include/websocket/WebSocketHandler.h"
 #include <sstream>
 
 namespace crow {
@@ -101,6 +102,45 @@ void Http1Handler::parse_and_handle() {
 // 调用中间件的 before_handle 和 after_handle 方法
 // 发送响应
 void Http1Handler::handle_request(Request& req, Response& res) {
+    // ==============================================
+    // 🌟 WebSocket 协议升级检测
+    // ==============================================
+    auto upgrade_it = req.headers.find("upgrade");
+    if (upgrade_it != req.headers.end() && isequal(upgrade_it->second, "websocket")) {
+        // 查找 WebSocket 路由
+        WebSocketRule* ws_rule = router_.match_ws(req.path);
+        if (ws_rule) {
+            auto key_it = req.headers.find("sec-websocket-key");
+            if (key_it != req.headers.end()) {
+                // 计算 Accept 密钥
+                std::string accept_key = ws_util::calculate_accept_key(key_it->second);
+                
+                // 设置 101 响应
+                res.status = HttpStatus::SWITCHING_PROTOCOLS;
+                res.headers["Upgrade"] = "websocket";
+                res.headers["Connection"] = "Upgrade";
+                res.headers["Sec-WebSocket-Accept"] = accept_key;
+                
+                // 发送响应并切换到 WebSocket 协议
+                std::string response = res.to_string();
+                asio::async_write(session_->get_socket(), asio::buffer(response),
+                    [this, self = session_, ws_rule](const asio::error_code& ec, size_t) {
+                        if (!ec) {
+                            // 创建 WebSocketHandler 并启动
+                            auto ws_handler = std::make_unique<websocket::WebSocketHandler>(
+                                session_, session_->get_router(), session_->get_middlewares());
+                            ws_handler->set_ws_rule(ws_rule);
+                            session_->set_protocol_handler(std::move(ws_handler));
+                        }
+                    });
+                return;
+            }
+        }
+    }
+    
+    // ==============================================
+    // 处理普通 HTTP 请求
+    // ==============================================
     for (auto& mw : middlewares_) {
         mw->before_handle(req, res);
     }

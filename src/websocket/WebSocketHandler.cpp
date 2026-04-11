@@ -56,6 +56,46 @@ void WebSocketHandler::send_response(Response& res) {
         });
 }
 
+/**
+ * WebSocket 帧格式详解：
+ * 
+ *  0                   1                   2                   3
+ *  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ * +-+-+-+-+-------+-+-------------+-------------------------------+
+ * |F|R|R|R| opcode|M| Payload len |    Extended payload length    |
+ * |I|S|S|S|  (4)  |A|     (7)     |             (16/64)           |
+ * |N|V|V|V|       |S|             |   (if payload len==126/127)   |
+ * | |1|2|3|       |K|             |                               |
+ * +-+-+-+-+-------+-+-------------+ - - - - - - - - - - - - - - - +
+ * |     Extended payload length continued, if payload len == 127  |
+ * + - - - - - - - - - - - - - - - +-------------------------------+
+ * |                               |Masking-key, if MASK set to 1  |
+ * +-------------------------------+-------------------------------+
+ * | Masking-key (continued)       |          Payload Data         |
+ * +-------------------------------- - - - - - - - - - - - - - - - +
+ * :                     Payload Data continued ...                :
+ * + - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - +
+ * |                     Payload Data continued ...                |
+ * +---------------------------------------------------------------+
+ * 
+ * 字段详解：
+ *   FIN (1 bit)：是否为最后一个分片（1 表示结束，0 表示后续还有分片）
+ *   RSV1, RSV2, RSV3 (各 1 bit)：保留位，必须为 0，除非协商了扩展
+ *   Opcode (4 bits)：操作码，定义帧类型：
+ *       0x0：延续帧（continuation frame）
+ *       0x1：文本帧（UTF-8 文本）
+ *       0x2：二进制帧
+ *       0x8：连接关闭帧（close）
+ *       0x9：ping 帧
+ *       0xA：pong 帧
+ *   MASK (1 bit)：是否掩码（客户端→服务器必须置1，服务器→客户端必须置0）
+ *   Payload length (7/16/64 bits)：有效载荷长度
+ *       0~125：实际长度
+ *       126：后面2字节表示长度
+ *       127：后面8字节表示长度
+ *   Masking-key (0或4字节)：掩码密钥（仅当MASK=1时存在）
+ *   Payload Data：实际数据（如果使用掩码需按位异或解码）
+ */
 void WebSocketHandler::do_read_header() {
     asio::async_read(session_->get_socket(), asio::buffer(ws_header_, 2),
         [this, self = session_](const asio::error_code& ec, size_t) {
@@ -98,6 +138,16 @@ void WebSocketHandler::do_read_header() {
         });
 }
 
+/**
+ * 读取 WebSocket 帧的载荷数据
+ * 
+ * WebSocket 协议规定：
+ * - 客户端发送给服务器的帧必须设置 MASK=1，包含 4 字节掩码密钥
+ * - 服务器发送给客户端的帧必须设置 MASK=0，不包含掩码密钥
+ * - 掩码解码方式：payload_data[i] = payload_data[i] XOR mask_key[i % 4]
+ * 
+ * @param length 载荷数据长度（不含掩码密钥）
+ */
 void WebSocketHandler::do_read_payload(size_t length) {
     ws_payload_.resize(length);
     asio::async_read(session_->get_socket(), asio::buffer(&ws_payload_[0], length),

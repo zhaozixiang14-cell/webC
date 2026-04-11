@@ -116,6 +116,18 @@ void Session::setClean(std::function<void()> fun) {
     clean_ = std::move(fun);
 }
 
+void Session::set_protocol_handler(std::unique_ptr<ProtocolHandler> handler) {
+    protocol_handler_ = std::move(handler);
+}
+
+Route& Session::get_router() {
+    return router_;
+}
+
+std::vector<std::shared_ptr<IMiddleware>>& Session::get_middlewares() {
+    return middlewares_;
+}
+
 Session::~Session() {
     if (clean_) clean_();
 }
