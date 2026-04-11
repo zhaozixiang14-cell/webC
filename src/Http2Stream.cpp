@@ -1,258 +1,308 @@
 #include "../include/Http2Stream.h"
 #include "../include/Session.h"
-#include "../include/spdlog/spdlog.h"
-#include "../include/LogMacros.h"
-
 
 namespace crow {
+
+// Http2Stream 方法实现
+bool Http2Stream::process_headers(const std::vector<uint8_t>& header_block, bool end_stream, HpackDecoder& decoder) {
+    if (state_ == Http2StreamState::CLOSED) return false;
+
+    if (state_ == Http2StreamState::IDLE) {
+        state_ = Http2StreamState::OPEN;
+    }
+
+    std::unordered_map<std::string, std::string> headers;
+    if (!decoder.decode(header_block.data(), header_block.size(), headers)) {
+        std::cerr << "[HTTP/2] HPACK 解码失败, stream=" << stream_id_ << std::endl;
+        return false;
+    }
+
+    if (!parse_pseudo_headers(headers)) {
+        std::cerr << "[HTTP/2] 伪头部字段解析失败, stream=" << stream_id_ << std::endl;
+        return false;
+    }
+
+    convert_headers_to_request(headers);
+
+    if (end_stream) {
+        request_complete_ = true;
+        if (state_ == Http2StreamState::OPEN) {
+            state_ = Http2StreamState::HALF_CLOSED_REMOTE;
+        }
+    }
+
+    return true;
+}
+
+bool Http2Stream::process_data(const std::vector<uint8_t>& data, bool end_stream) {
+    if (state_ != Http2StreamState::OPEN && state_ != Http2StreamState::HALF_CLOSED_REMOTE) {
+        return false;
+    }
+
+    if (data.size() > window_size_) {
+        std::cerr << "[HTTP/2] 流量控制错误, stream=" << stream_id_
+                << ", data=" << data.size() << ", window=" << window_size_ << std::endl;
+        return false;
+    }
+
+    request_body_.insert(request_body_.end(), data.begin(), data.end());
+    window_size_ -= data.size();
+
+    if (end_stream) {
+        request_->body.assign(reinterpret_cast<const char*>(request_body_.data()),
+                            request_body_.size());
+        request_complete_ = true;
+
+        if (state_ == Http2StreamState::OPEN) {
+            state_ = Http2StreamState::HALF_CLOSED_REMOTE;
+        }
+    }
+
+    return true;
+}
 
 std::vector<std::vector<uint8_t>> Http2Stream::get_response_frames(
     HpackEncoder& encoder,
     uint32_t connection_window_size,
     std::shared_ptr<Session> session,
-    size_t max_frames)
-{
-    // 函数体将从头文件中复制过来
+    size_t max_frames) {
+    
     std::vector<std::vector<uint8_t>> frames;
-
-    // 1. 无响应 / 响应已发完 → 直接返回空
     if (!response_ || response_complete_) {
-        if (session) {
-            SPDLOG_INFO("[Stream:{}] 当前流已发送完数据/无响应", stream_id_);
-        }
         return frames;
     }
 
-    if (session) {
-        SPDLOG_INFO("[Stream:{}] 当前的响应如下：{}",
-            stream_id_, response_->to_string());
-    }
+    size_t frames_generated = 0;
 
-    // ==============================================
-    // 第一步：第一次调用，先发送 HEADERS 帧（只发一次）
-    // ==============================================
+    // 先发送 HEADERS 帧（如果还没发送）
     if (!headers_sent_) {
-
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_,
-                "开始处理响应的头部帧,主要是设置相应的响应行以及响应体");
-        }
-
-        std::unordered_map<std::string, std::string> h2_headers;
-        // 响应状态伪头部（对应HTTP/1.1状态行）
-        h2_headers[":status"] = std::to_string(static_cast<int>(response_->status));
-        // 复制普通响应头，转换为小写（HTTP/2 要求头部字段名小写）
+        std::unordered_map<std::string, std::string> headers;
+        headers[":status"] = std::to_string(static_cast<int>(response_->status));
+        
         for (const auto& [name, value] : response_->headers) {
-            std::string lower_name = name;
-            std::transform(lower_name.begin(), lower_name.end(), lower_name.begin(), ::tolower);
-            // 跳过伪头部字段（以 ':' 开头），因为伪头部字段由服务器生成
-            if (lower_name.empty() || lower_name[0] == ':') continue;
-
-            // 过滤 HTTP/2 禁止的连接特定头部字段（RFC 7540 Section 8.1.2.2）
-            static const std::unordered_set<std::string> forbidden_headers = {
-                "connection", "keep-alive", "proxy-connection", "upgrade",
-                "transfer-encoding", "te"  // TE 只允许值 "trailers"，这里直接过滤
-            };
-            if (forbidden_headers.find(lower_name) != forbidden_headers.end()) {
-                continue;
-            }
-
-            h2_headers[lower_name] = value;
-        }
-        // 自动添加Content-Type（如果没有）
-        if (h2_headers.find("content-type") == h2_headers.end() && !response_->file_path.empty()) {
-            h2_headers["content-type"] = "application/octet-stream"; // 通用二进制流
+            headers[name] = value;
         }
 
-
-        // 判断是否是最后一片（没有 Body 也没有文件）
-        bool end_stream = response_->body.empty() && response_->file_path.empty();
-
-
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_, "开始构建head帧");
-        }
-
-        auto headers_frame = build_headers_frame(encoder, h2_headers, end_stream);
-
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_, "构建head帧结束");
-        }
-
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_,
-                "该响应是否没有body,只用发送Head帧：{}", end_stream);
-        }
-
-        frames.push_back(std::move(headers_frame));
+        bool has_body = !response_->body.empty() || response_file_.is_open();
+        auto frame = build_headers_frame(encoder, headers, !has_body);
+        frames.push_back(frame);
         headers_sent_ = true;
+        frames_generated++;
 
-        if (end_stream) {
+        if (!has_body) {
             response_complete_ = true;
-            if (state_ == Http2StreamState::OPEN || state_ == Http2StreamState::HALF_CLOSED_REMOTE) {
-                state_ = Http2StreamState::HALF_CLOSED_LOCAL;
-                // 标记流已成功处理（用于GOAWAY帧）
-                if (session) {
-                    session->mark_stream_processed(stream_id_);
-                }
-            }
+            state_ = Http2StreamState::CLOSED;
             return frames;
         }
-
-        // 初始化 Body 数据或文件
-        if (!response_->body.empty()) {
-            response_data_ = { response_->body.begin(), response_->body.end() };
-            if(session){
-                STREAM_LOG(INFO, session, stream_id_,
-                    "本次响应发送的文件为小文件，大小为 {}", response_data_.size());
-            }
-        } else if (!response_->file_path.empty()) {
-            // 打开文件（只打开一次）
-            response_file_.open(response_->file_path, std::ios::binary);
-            if (!response_file_) {
-                if(session){
-                    STREAM_LOG(INFO, session, stream_id_,
-                        "本次响应发送的文件为大文件,但打开失败");
-                }
-                // 文件打开失败，直接关闭流
-                response_complete_ = true;
-                state_ = Http2StreamState::HALF_CLOSED_LOCAL;
-                return frames;
-            }
-            // 获取文件大小
-            response_file_.seekg(0, std::ios::end);
-            response_file_size_ = response_file_.tellg();
-            response_file_.seekg(0, std::ios::beg);
-            if(session){
-                STREAM_LOG(INFO, session, stream_id_,
-                    "本次响应发送的文件为大文件,大小为 {},文件名为 {}",
-                    response_file_size_, response_->file_path);
-            }
-        }
     }
 
-    // ==============================================
-    // 第二步：流式发送内容（优先内存 Body，然后是文件），最多发送 max_frames 个帧
-    // ==============================================
-    // 注意：如果已经发送了 HEADERS 帧，则 frames.size() 可能为 1
-    // 循环发送 DATA 帧，直到达到 max_frames 限制或数据发送完毕或窗口耗尽
-    while (frames.size() < max_frames) {
+    // 发送 DATA 帧
+    size_t max_data_size = std::min({
+        static_cast<size_t>(window_size_),
+        static_cast<size_t>(connection_window_size),
+        MAX_HTTP2_FRAME_SIZE
+    });
 
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_, "开始处理DATA帧");
-        }
-
-        // 计算当前可用的窗口大小（考虑连接级和流级窗口）
-        size_t available_window = std::min(static_cast<size_t>(window_size_), static_cast<size_t>(connection_window_size));
-
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_, "当前可用窗口的大小为:{}", available_window);
-        }
-
-        size_t send_limit = std::min(available_window, MAX_HTTP2_FRAME_SIZE);
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_, "当前能够发送的窗口的大小为:{}", send_limit);
-        }
-
-        if (send_limit == 0) {
-            if (session) {
-                STREAM_LOG(INFO, session, stream_id_, "可用窗口为0,不能发送");
-            }
-            break; // 窗口耗尽，等待 WINDOW_UPDATE
-        }
-
-        std::vector<uint8_t> buffer;
-        bool is_last_frame = false;
-
-        if (!response_data_.empty()) {
-            size_t remaining = response_data_.size() - response_sent_;
-            size_t send_size = std::min(send_limit, remaining);
-
-            if (session) {
-                STREAM_LOG(INFO, session, stream_id_,
-                    "当前已经发送的数据大小为 {},待发送的数据大小为 {},本次要发送的数据大小为 {}",
-                    response_sent_,remaining,send_size);
+    while (frames_generated < max_frames && max_data_size > 0) {
+        if (!response_->body.empty()) {
+            // 内存响应数据
+            size_t remaining = response_->body.size() - response_sent_;
+            if (remaining == 0) {
+                response_complete_ = true;
+                state_ = Http2StreamState::CLOSED;
+                break;
             }
 
-            if (send_size > 0) {
-                buffer.assign(response_data_.begin() + response_sent_, response_data_.begin() + response_sent_ + send_size);
-                response_sent_ += send_size;
-                is_last_frame = (response_sent_ >= response_data_.size());
-                if (session) {
-                    STREAM_LOG(INFO, session, stream_id_,
-                        "当前是否为本次响应的最后一个数据帧",
-                        is_last_frame);
-                }
-            } else {
-                // 没有剩余数据，但 response_data_ 非空？不应该发生，跳出循环
+            size_t to_send = std::min(remaining, max_data_size);
+            std::vector<uint8_t> chunk(response_->body.begin() + response_sent_,
+                                    response_->body.begin() + response_sent_ + to_send);
+            
+            bool end_stream = (response_sent_ + to_send) == response_->body.size();
+            auto frame = build_data_frame(chunk, end_stream);
+            frames.push_back(frame);
+            
+            response_sent_ += to_send;
+            frames_generated++;
+
+            if (end_stream) {
+                response_complete_ = true;
+                state_ = Http2StreamState::CLOSED;
                 break;
             }
         } else if (response_file_.is_open()) {
-            size_t remaining = response_file_size_ - response_sent_;
-            size_t send_size = std::min(send_limit, remaining);
-            if (session) {
-                STREAM_LOG(INFO, session, stream_id_,
-                    "当前已经发送的数据大小为 {},待发送的数据大小为 {},本次要发送的数据大小为 {}",
-                    response_sent_,remaining,send_size);
+            // 文件流式读取
+            std::vector<uint8_t> chunk(max_data_size);
+            response_file_.read(reinterpret_cast<char*>(chunk.data()), max_data_size);
+            size_t bytes_read = response_file_.gcount();
+            
+            if (bytes_read == 0) {
+                response_complete_ = true;
+                state_ = Http2StreamState::CLOSED;
+                response_file_.close();
+                break;
             }
-            if (send_size > 0) {
-                buffer.resize(send_size);
-                response_file_.read(reinterpret_cast<char*>(buffer.data()), send_size);
-                size_t bytes_read = response_file_.gcount();
-                buffer.resize(bytes_read);
-                response_sent_ += bytes_read;
-                is_last_frame = (response_sent_ >= response_file_size_);
-                if (session) {
-                    STREAM_LOG(INFO, session, stream_id_,
-                        "当前是否为本次响应的最后一个数据帧",
-                        is_last_frame);
-                }
-            } else {
-                // 文件已读完，跳出循环
+
+            chunk.resize(bytes_read);
+            bool end_stream = response_file_.eof();
+            auto frame = build_data_frame(chunk, end_stream);
+            frames.push_back(frame);
+            
+            response_sent_ += bytes_read;
+            frames_generated++;
+
+            if (end_stream) {
+                response_complete_ = true;
+                state_ = Http2StreamState::CLOSED;
+                response_file_.close();
                 break;
             }
         } else {
-            // 没有数据可发送（不应该发生，因为如果有数据，前面会初始化）
-            break;
-        }
-
-        if (buffer.empty()) {
-            if (session) {
-                STREAM_LOG(INFO, session, stream_id_,"buff为空");
-            }
-            // 没有读取到数据，跳出循环
-            break;
-        }
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_,"开始构建DATA帧");
-        }
-        auto data_frame = build_data_frame(buffer, is_last_frame);
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_,"构建完成DATA帧");
-        }
-        frames.push_back(std::move(data_frame));
-
-        if (session) {
-            STREAM_LOG(INFO, session, stream_id_,"构建DATA帧完成，待发送大小: {}，当前窗口大小: {}", buffer.size(), window_size_);
-        }
-        if (is_last_frame) {
             response_complete_ = true;
-            if (response_file_.is_open()) response_file_.close();
-            if (state_ == Http2StreamState::OPEN || state_ == Http2StreamState::HALF_CLOSED_REMOTE) {
-                state_ = Http2StreamState::HALF_CLOSED_LOCAL;
-                // 标记流已成功处理（用于GOAWAY帧）
-                if (session) {
-                    session->mark_stream_processed(stream_id_);
-                }
-            }
-            // 数据已全部发送完毕，跳出循环
+            state_ = Http2StreamState::CLOSED;
             break;
         }
     }
-    if (session) {
-        STREAM_LOG(INFO, session, stream_id_,"返回响应帧数组");
-    }
+
     return frames;
+}
+
+bool Http2Stream::parse_pseudo_headers(const std::unordered_map<std::string, std::string>& headers) {
+    bool has_method = false, has_path = false, has_scheme = false;
+
+    for (const auto& [name, value] : headers) {
+        if (name == ":method") {
+            request_->method = get_method(const_cast<std::string&>(value));
+            has_method = true;
+        } else if (name == ":path") {
+            request_->path = value;
+            has_path = true;
+        } else if (name == ":scheme") {
+            has_scheme = true;
+        } else if (name == ":authority") {
+            request_->headers["host"] = value;
+        } else if (name == ":status") {
+            if (request_->method != HttpMethod::UNKNOW) {
+                return false;
+            }
+        }
+    }
+
+    if (!has_method || !has_path || !has_scheme) {
+        std::cerr << "[HTTP/2] 缺少必需的伪头部字段" << std::endl;
+        return false;
+    }
+
+    return true;
+}
+
+void Http2Stream::convert_headers_to_request(const std::unordered_map<std::string, std::string>& headers) {
+    for (const auto& [name, value] : headers) {
+        if (name[0] == ':') continue;
+
+        request_->headers[name] = value;
+    }
+
+    auto it = request_->headers.find("content-length");
+    if (it != request_->headers.end()) {
+        try {
+            size_t content_length = std::stoul(it->second);
+            request_body_.reserve(content_length);
+        } catch (...) {
+        }
+    }
+}
+
+std::vector<uint8_t> Http2Stream::build_headers_frame(HpackEncoder& encoder,
+    const std::unordered_map<std::string, std::string>& headers,
+    bool end_stream) {
+
+    std::vector<uint8_t> header_block;
+    for (const auto& [name, value] : headers) {
+        if (!name.empty() && name[0] == ':') {
+            auto encoded = encoder.encode(name, value);
+            header_block.insert(header_block.end(), encoded.begin(), encoded.end());
+        }
+    }
+    for (const auto& [name, value] : headers) {
+        if (name.empty() || name[0] != ':') {
+            auto encoded = encoder.encode(name, value);
+            header_block.insert(header_block.end(), encoded.begin(), encoded.end());
+        }
+    }
+
+    Http2FrameHeader header;
+    header.length = header_block.size();
+    header.type = static_cast<uint8_t>(Http2FrameType::HEADERS);
+    header.flags = end_stream ? static_cast<uint8_t>(Http2FrameFlag::END_STREAM) : 0;
+    header.flags |= static_cast<uint8_t>(Http2FrameFlag::END_HEADERS);
+    header.stream_id = stream_id_;
+    header.reserved = false;
+
+    std::vector<uint8_t> frame;
+    frame.resize(Http2FrameHeader::SIZE + header.length);
+    header.serialize(frame.data());
+    std::copy(header_block.begin(), header_block.end(), frame.begin() + Http2FrameHeader::SIZE);
+
+    return frame;
+}
+
+std::vector<uint8_t> Http2Stream::build_data_frame(const std::vector<uint8_t>& data, bool end_stream) {
+    Http2FrameHeader header;
+    header.length = data.size();
+    header.type = static_cast<uint8_t>(Http2FrameType::DATA);
+    header.flags = end_stream ? static_cast<uint8_t>(Http2FrameFlag::END_STREAM) : 0;
+    header.stream_id = stream_id_;
+    header.reserved = false;
+
+    std::vector<uint8_t> frame;
+    frame.resize(Http2FrameHeader::SIZE + header.length);
+    header.serialize(frame.data());
+    std::copy(data.begin(), data.end(), frame.begin() + Http2FrameHeader::SIZE);
+
+    return frame;
+}
+
+// Http2StreamManager 方法实现
+std::shared_ptr<Http2Stream> Http2StreamManager::create_stream(uint32_t stream_id) {
+    if (stream_id % 2 == 0) {
+        return nullptr;
+    }
+
+    if (streams_.size() >= max_concurrent_streams_) {
+        return nullptr;
+    }
+
+    auto stream = std::make_shared<Http2Stream>(stream_id);
+    streams_[stream_id] = stream;
+    last_stream_id_ = std::max(last_stream_id_, stream_id);
+
+    return stream;
+}
+
+std::shared_ptr<Http2Stream> Http2StreamManager::get_stream(uint32_t stream_id) {
+    auto it = streams_.find(stream_id);
+    if (it != streams_.end()) {
+        return it->second;
+    }
+    SPDLOG_INFO("[Http2StreamManager] 没有这个流，ID为 {}", stream_id);
+    return nullptr;
+}
+
+void Http2StreamManager::remove_stream(uint32_t stream_id) {
+    streams_.erase(stream_id);
+}
+
+void Http2StreamManager::cleanup_closed_streams() {
+    for (auto it = streams_.begin(); it != streams_.end(); ) {
+        if (it->second->get_state() == Http2StreamState::CLOSED) {
+            if (it->first > last_processed_stream_id_) {
+                last_processed_stream_id_ = it->first;
+            }
+            it = streams_.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 } // namespace crow

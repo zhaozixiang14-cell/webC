@@ -21,6 +21,7 @@ namespace crow
     //Http状态码
     enum class HttpStatus {
         OK = 200,
+        SWITCHING_PROTOCOLS = 101,
         FOUND = 302,
         NOT_FOUND = 404,
         BAD_REQUEST = 400,

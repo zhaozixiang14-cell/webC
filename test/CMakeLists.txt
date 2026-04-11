@@ -21,7 +21,23 @@ set(EXECUTABLE_OUTPUT_PATH PROJECT_BINARY_DIR/bin)
 
 # add_executable(test4 test4.cpp)
 
-add_executable(test5 test5.cpp ../src/Http2Stream.cpp)
+add_executable(test5 test5.cpp 
+    ../src/Hpack.cpp 
+    ../src/Http2Frame.cpp 
+    ../src/Http2Stream.cpp 
+    ../src/Logger.cpp 
+    ../src/WorkPool.cpp 
+    ../src/App.cpp 
+    ../src/Route.cpp 
+    ../src/Session.cpp
+    ../src/Parse.cpp
+    ../src/Request.cpp
+    ../src/Response.cpp
+    ../src/util.cpp
+    ../src/ProtocolHandler.cpp
+    ../src/http1/Http1Handler.cpp
+    ../src/http2/Http2Handler.cpp
+    ../src/websocket/WebSocketHandler.cpp)
 
 target_link_libraries(test5 OpenSSL::SSL OpenSSL::Crypto spdlog::spdlog)
 

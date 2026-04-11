@@ -97,23 +97,103 @@ test/CMakeFiles/test5.dir/__/src/Http2Stream.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test5.dir/__/src/Http2Stream.cpp.s"
 	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/zzx/ASIO/src/Http2Stream.cpp -o CMakeFiles/test5.dir/__/src/Http2Stream.cpp.s
 
+test/CMakeFiles/test5.dir/__/src/Logger.cpp.o: test/CMakeFiles/test5.dir/flags.make
+test/CMakeFiles/test5.dir/__/src/Logger.cpp.o: /home/zzx/ASIO/src/Logger.cpp
+test/CMakeFiles/test5.dir/__/src/Logger.cpp.o: test/CMakeFiles/test5.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/zzx/ASIO/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object test/CMakeFiles/test5.dir/__/src/Logger.cpp.o"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT test/CMakeFiles/test5.dir/__/src/Logger.cpp.o -MF CMakeFiles/test5.dir/__/src/Logger.cpp.o.d -o CMakeFiles/test5.dir/__/src/Logger.cpp.o -c /home/zzx/ASIO/src/Logger.cpp
+
+test/CMakeFiles/test5.dir/__/src/Logger.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test5.dir/__/src/Logger.cpp.i"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/zzx/ASIO/src/Logger.cpp > CMakeFiles/test5.dir/__/src/Logger.cpp.i
+
+test/CMakeFiles/test5.dir/__/src/Logger.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test5.dir/__/src/Logger.cpp.s"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/zzx/ASIO/src/Logger.cpp -o CMakeFiles/test5.dir/__/src/Logger.cpp.s
+
+test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.o: test/CMakeFiles/test5.dir/flags.make
+test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.o: /home/zzx/ASIO/src/WorkPool.cpp
+test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.o: test/CMakeFiles/test5.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/zzx/ASIO/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.o"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.o -MF CMakeFiles/test5.dir/__/src/WorkPool.cpp.o.d -o CMakeFiles/test5.dir/__/src/WorkPool.cpp.o -c /home/zzx/ASIO/src/WorkPool.cpp
+
+test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test5.dir/__/src/WorkPool.cpp.i"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/zzx/ASIO/src/WorkPool.cpp > CMakeFiles/test5.dir/__/src/WorkPool.cpp.i
+
+test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test5.dir/__/src/WorkPool.cpp.s"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/zzx/ASIO/src/WorkPool.cpp -o CMakeFiles/test5.dir/__/src/WorkPool.cpp.s
+
+test/CMakeFiles/test5.dir/__/src/App.cpp.o: test/CMakeFiles/test5.dir/flags.make
+test/CMakeFiles/test5.dir/__/src/App.cpp.o: /home/zzx/ASIO/src/App.cpp
+test/CMakeFiles/test5.dir/__/src/App.cpp.o: test/CMakeFiles/test5.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/zzx/ASIO/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object test/CMakeFiles/test5.dir/__/src/App.cpp.o"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT test/CMakeFiles/test5.dir/__/src/App.cpp.o -MF CMakeFiles/test5.dir/__/src/App.cpp.o.d -o CMakeFiles/test5.dir/__/src/App.cpp.o -c /home/zzx/ASIO/src/App.cpp
+
+test/CMakeFiles/test5.dir/__/src/App.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test5.dir/__/src/App.cpp.i"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/zzx/ASIO/src/App.cpp > CMakeFiles/test5.dir/__/src/App.cpp.i
+
+test/CMakeFiles/test5.dir/__/src/App.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test5.dir/__/src/App.cpp.s"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/zzx/ASIO/src/App.cpp -o CMakeFiles/test5.dir/__/src/App.cpp.s
+
+test/CMakeFiles/test5.dir/__/src/Route.cpp.o: test/CMakeFiles/test5.dir/flags.make
+test/CMakeFiles/test5.dir/__/src/Route.cpp.o: /home/zzx/ASIO/src/Route.cpp
+test/CMakeFiles/test5.dir/__/src/Route.cpp.o: test/CMakeFiles/test5.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/zzx/ASIO/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object test/CMakeFiles/test5.dir/__/src/Route.cpp.o"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT test/CMakeFiles/test5.dir/__/src/Route.cpp.o -MF CMakeFiles/test5.dir/__/src/Route.cpp.o.d -o CMakeFiles/test5.dir/__/src/Route.cpp.o -c /home/zzx/ASIO/src/Route.cpp
+
+test/CMakeFiles/test5.dir/__/src/Route.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test5.dir/__/src/Route.cpp.i"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/zzx/ASIO/src/Route.cpp > CMakeFiles/test5.dir/__/src/Route.cpp.i
+
+test/CMakeFiles/test5.dir/__/src/Route.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test5.dir/__/src/Route.cpp.s"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/zzx/ASIO/src/Route.cpp -o CMakeFiles/test5.dir/__/src/Route.cpp.s
+
+test/CMakeFiles/test5.dir/__/src/Session.cpp.o: test/CMakeFiles/test5.dir/flags.make
+test/CMakeFiles/test5.dir/__/src/Session.cpp.o: /home/zzx/ASIO/src/Session.cpp
+test/CMakeFiles/test5.dir/__/src/Session.cpp.o: test/CMakeFiles/test5.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/zzx/ASIO/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object test/CMakeFiles/test5.dir/__/src/Session.cpp.o"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT test/CMakeFiles/test5.dir/__/src/Session.cpp.o -MF CMakeFiles/test5.dir/__/src/Session.cpp.o.d -o CMakeFiles/test5.dir/__/src/Session.cpp.o -c /home/zzx/ASIO/src/Session.cpp
+
+test/CMakeFiles/test5.dir/__/src/Session.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/test5.dir/__/src/Session.cpp.i"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/zzx/ASIO/src/Session.cpp > CMakeFiles/test5.dir/__/src/Session.cpp.i
+
+test/CMakeFiles/test5.dir/__/src/Session.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/test5.dir/__/src/Session.cpp.s"
+	cd /home/zzx/ASIO/build/test && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/zzx/ASIO/src/Session.cpp -o CMakeFiles/test5.dir/__/src/Session.cpp.s
+
 # Object files for target test5
 test5_OBJECTS = \
 "CMakeFiles/test5.dir/test5.cpp.o" \
-"CMakeFiles/test5.dir/__/src/Http2Stream.cpp.o"
+"CMakeFiles/test5.dir/__/src/Http2Stream.cpp.o" \
+"CMakeFiles/test5.dir/__/src/Logger.cpp.o" \
+"CMakeFiles/test5.dir/__/src/WorkPool.cpp.o" \
+"CMakeFiles/test5.dir/__/src/App.cpp.o" \
+"CMakeFiles/test5.dir/__/src/Route.cpp.o" \
+"CMakeFiles/test5.dir/__/src/Session.cpp.o"
 
 # External object files for target test5
 test5_EXTERNAL_OBJECTS =
 
 /home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/test5.cpp.o
 /home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/__/src/Http2Stream.cpp.o
+/home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/__/src/Logger.cpp.o
+/home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.o
+/home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/__/src/App.cpp.o
+/home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/__/src/Route.cpp.o
+/home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/__/src/Session.cpp.o
 /home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/build.make
 /home/zzx/ASIO/bin/test5: /usr/lib/x86_64-linux-gnu/libssl.so
 /home/zzx/ASIO/bin/test5: /usr/lib/x86_64-linux-gnu/libcrypto.so
 /home/zzx/ASIO/bin/test5: /usr/lib/x86_64-linux-gnu/libspdlog.so.1.12.0
 /home/zzx/ASIO/bin/test5: /usr/lib/x86_64-linux-gnu/libfmt.so.9.1.0
 /home/zzx/ASIO/bin/test5: test/CMakeFiles/test5.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/zzx/ASIO/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Linking CXX executable /home/zzx/ASIO/bin/test5"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/zzx/ASIO/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Linking CXX executable /home/zzx/ASIO/bin/test5"
 	cd /home/zzx/ASIO/build/test && $(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/test5.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

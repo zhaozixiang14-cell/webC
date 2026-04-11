@@ -130,6 +130,30 @@ test5/fast:
 	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/build
 .PHONY : test5/fast
 
+__/src/App.o: __/src/App.cpp.o
+.PHONY : __/src/App.o
+
+# target to build an object file
+__/src/App.cpp.o:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/App.cpp.o
+.PHONY : __/src/App.cpp.o
+
+__/src/App.i: __/src/App.cpp.i
+.PHONY : __/src/App.i
+
+# target to preprocess a source file
+__/src/App.cpp.i:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/App.cpp.i
+.PHONY : __/src/App.cpp.i
+
+__/src/App.s: __/src/App.cpp.s
+.PHONY : __/src/App.s
+
+# target to generate assembly for a file
+__/src/App.cpp.s:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/App.cpp.s
+.PHONY : __/src/App.cpp.s
+
 __/src/Http2Stream.o: __/src/Http2Stream.cpp.o
 .PHONY : __/src/Http2Stream.o
 
@@ -153,6 +177,102 @@ __/src/Http2Stream.s: __/src/Http2Stream.cpp.s
 __/src/Http2Stream.cpp.s:
 	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Http2Stream.cpp.s
 .PHONY : __/src/Http2Stream.cpp.s
+
+__/src/Logger.o: __/src/Logger.cpp.o
+.PHONY : __/src/Logger.o
+
+# target to build an object file
+__/src/Logger.cpp.o:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Logger.cpp.o
+.PHONY : __/src/Logger.cpp.o
+
+__/src/Logger.i: __/src/Logger.cpp.i
+.PHONY : __/src/Logger.i
+
+# target to preprocess a source file
+__/src/Logger.cpp.i:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Logger.cpp.i
+.PHONY : __/src/Logger.cpp.i
+
+__/src/Logger.s: __/src/Logger.cpp.s
+.PHONY : __/src/Logger.s
+
+# target to generate assembly for a file
+__/src/Logger.cpp.s:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Logger.cpp.s
+.PHONY : __/src/Logger.cpp.s
+
+__/src/Route.o: __/src/Route.cpp.o
+.PHONY : __/src/Route.o
+
+# target to build an object file
+__/src/Route.cpp.o:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Route.cpp.o
+.PHONY : __/src/Route.cpp.o
+
+__/src/Route.i: __/src/Route.cpp.i
+.PHONY : __/src/Route.i
+
+# target to preprocess a source file
+__/src/Route.cpp.i:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Route.cpp.i
+.PHONY : __/src/Route.cpp.i
+
+__/src/Route.s: __/src/Route.cpp.s
+.PHONY : __/src/Route.s
+
+# target to generate assembly for a file
+__/src/Route.cpp.s:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Route.cpp.s
+.PHONY : __/src/Route.cpp.s
+
+__/src/Session.o: __/src/Session.cpp.o
+.PHONY : __/src/Session.o
+
+# target to build an object file
+__/src/Session.cpp.o:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Session.cpp.o
+.PHONY : __/src/Session.cpp.o
+
+__/src/Session.i: __/src/Session.cpp.i
+.PHONY : __/src/Session.i
+
+# target to preprocess a source file
+__/src/Session.cpp.i:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Session.cpp.i
+.PHONY : __/src/Session.cpp.i
+
+__/src/Session.s: __/src/Session.cpp.s
+.PHONY : __/src/Session.s
+
+# target to generate assembly for a file
+__/src/Session.cpp.s:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/Session.cpp.s
+.PHONY : __/src/Session.cpp.s
+
+__/src/WorkPool.o: __/src/WorkPool.cpp.o
+.PHONY : __/src/WorkPool.o
+
+# target to build an object file
+__/src/WorkPool.cpp.o:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.o
+.PHONY : __/src/WorkPool.cpp.o
+
+__/src/WorkPool.i: __/src/WorkPool.cpp.i
+.PHONY : __/src/WorkPool.i
+
+# target to preprocess a source file
+__/src/WorkPool.cpp.i:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.i
+.PHONY : __/src/WorkPool.cpp.i
+
+__/src/WorkPool.s: __/src/WorkPool.cpp.s
+.PHONY : __/src/WorkPool.s
+
+# target to generate assembly for a file
+__/src/WorkPool.cpp.s:
+	cd /home/zzx/ASIO/build && $(MAKE) $(MAKESILENT) -f test/CMakeFiles/test5.dir/build.make test/CMakeFiles/test5.dir/__/src/WorkPool.cpp.s
+.PHONY : __/src/WorkPool.cpp.s
 
 test5.o: test5.cpp.o
 .PHONY : test5.o
@@ -187,9 +307,24 @@ help:
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
 	@echo "... test5"
+	@echo "... __/src/App.o"
+	@echo "... __/src/App.i"
+	@echo "... __/src/App.s"
 	@echo "... __/src/Http2Stream.o"
 	@echo "... __/src/Http2Stream.i"
 	@echo "... __/src/Http2Stream.s"
+	@echo "... __/src/Logger.o"
+	@echo "... __/src/Logger.i"
+	@echo "... __/src/Logger.s"
+	@echo "... __/src/Route.o"
+	@echo "... __/src/Route.i"
+	@echo "... __/src/Route.s"
+	@echo "... __/src/Session.o"
+	@echo "... __/src/Session.i"
+	@echo "... __/src/Session.s"
+	@echo "... __/src/WorkPool.o"
+	@echo "... __/src/WorkPool.i"
+	@echo "... __/src/WorkPool.s"
 	@echo "... test5.o"
 	@echo "... test5.i"
 	@echo "... test5.s"

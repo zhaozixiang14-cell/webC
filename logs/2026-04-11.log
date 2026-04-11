@@ -1,0 +1,79 @@
+[12:10:44] [info] [thread 129972] [Logger.h:99] Logger initialized. Level=trace, Dir=../logs
+[12:10:44] [info] [thread 129972] [App.h:254] [主线程] 开始监听0.0.0.0:8080
+[12:10:44] [info] [thread 129972] [WorkPool.h:36] [WORKPOLL]  5个工作线程池初始化完成
+[12:10:44] [info] [thread 129972] [WorkPool.h:50] [WORKPOLL]    工作线程 0 接受任务
+[12:10:44] [info] [thread 129972] [Session.h:49] [Session:1] New connection from unknown, trace_id=732289776780-873c15b18f7
+[12:10:44] [info] [thread 129972] [App.h:286] [主线程] session1 已创建 
+[12:11:36] [info] [thread 129972] [App.h:295] [主线程] 客户端：127.0.0.1 已连接
+[12:11:36] [info] [thread 129972] [WorkPool.h:50] [WORKPOLL]    工作线程 1 接受任务
+[12:11:36] [info] [thread 129974] [App.h:310] [主线程] session1 来执行该客户端的会话任务
+[12:11:36] [info] [thread 129974] [LogMacros.h:91] [Session:1] start,启动会话，开启异步读写 start
+[12:11:36] [info] [thread 129972] [Session.h:49] [Session:2] New connection from unknown, trace_id=732289776780-87fdb65542e
+[12:11:36] [info] [thread 129972] [App.h:286] [主线程] session2 已创建 
+[12:11:36] [info] [thread 129974] [LogMacros.h:109] [Session:1] start,启动会话，开启异步读写 completed in 123μs
+[12:11:36] [info] [thread 129972] [App.h:295] [主线程] 客户端：127.0.0.1 已连接
+[12:11:36] [info] [thread 129972] [WorkPool.h:50] [WORKPOLL]    工作线程 2 接受任务
+[12:11:36] [info] [thread 129972] [Session.h:49] [Session:3] New connection from unknown, trace_id=732289776780-87fdba71a41
+[12:11:36] [info] [thread 129972] [App.h:286] [主线程] session3 已创建 
+[12:11:36] [info] [thread 129975] [App.h:310] [主线程] session2 来执行该客户端的会话任务
+[12:11:36] [info] [thread 129975] [LogMacros.h:91] [Session:2] start,启动会话，开启异步读写 start
+[12:11:36] [info] [thread 129975] [LogMacros.h:109] [Session:2] start,启动会话，开启异步读写 completed in 56μs
+[12:11:36] [info] [thread 129974] [Session.h:121] [Session:1] SSL握手成功
+[12:11:36] [info] [thread 129974] [Session.h:134] [Session:1] 协议协商成功，客户端IP: unknown，协议: HTTP2
+[12:11:36] [info] [thread 129974] [LogMacros.h:91] [Session:1] do_http2_handshake,http2握手操作 start
+[12:11:36] [info] [thread 129974] [LogMacros.h:109] [Session:1] do_http2_handshake,http2握手操作 completed in 29μs
+[12:11:36] [info] [thread 129975] [Session.h:121] [Session:2] SSL握手成功
+[12:11:36] [info] [thread 129975] [Session.h:134] [Session:2] 协议协商成功，客户端IP: unknown，协议: HTTP2
+[12:11:36] [info] [thread 129975] [LogMacros.h:91] [Session:2] do_http2_handshake,http2握手操作 start
+[12:11:36] [info] [thread 129975] [LogMacros.h:109] [Session:2] do_http2_handshake,http2握手操作 completed in 26μs
+[12:11:36] [error] [thread 129974] [Session.h:767] [Session:1] [HTTP/2] 读取连接前言失败: sslv3 alert bad certificate (SSL routines)
+[12:19:16] [info] [thread 135789] [Logger.h:101] Logger initialized. Level=trace, Dir=../logs
+[12:19:16] [info] [thread 135789] [App.h:254] [主线程] 开始监听0.0.0.0:8080
+[12:19:16] [info] [thread 135789] [WorkPool.h:36] [WORKPOLL]  5个工作线程池初始化完成
+[12:19:16] [info] [thread 135789] [WorkPool.h:50] [WORKPOLL]    工作线程 0 接受任务
+[12:19:16] [info] [thread 135789] [Session.h:49] [Session:1] New connection from unknown, trace_id=7f7576b1b780-8eaeb668c0d
+[12:19:16] [info] [thread 135789] [App.h:286] [主线程] session1 已创建 
+[12:19:34] [info] [thread 135789] [App.h:295] [主线程] 客户端：127.0.0.1 已连接
+[12:19:34] [info] [thread 135789] [WorkPool.h:50] [WORKPOLL]    工作线程 1 接受任务
+[12:19:34] [info] [thread 135794] [App.h:310] [主线程] session1 来执行该客户端的会话任务
+[12:19:34] [info] [thread 135794] [LogMacros.h:91] [Session:1] start,启动会话，开启异步读写 start
+[12:19:34] [info] [thread 135794] [LogMacros.h:109] [Session:1] start,启动会话，开启异步读写 completed in 85μs
+[12:19:34] [info] [thread 135789] [Session.h:49] [Session:2] New connection from unknown, trace_id=7f7576b1b780-8ef0f1ede73
+[12:19:34] [info] [thread 135789] [App.h:286] [主线程] session2 已创建 
+[12:19:34] [info] [thread 135789] [App.h:295] [主线程] 客户端：127.0.0.1 已连接
+[12:19:34] [info] [thread 135789] [WorkPool.h:50] [WORKPOLL]    工作线程 2 接受任务
+[12:19:34] [info] [thread 135795] [App.h:310] [主线程] session2 来执行该客户端的会话任务
+[12:19:34] [info] [thread 135795] [LogMacros.h:91] [Session:2] start,启动会话，开启异步读写 start
+[12:19:34] [info] [thread 135795] [LogMacros.h:109] [Session:2] start,启动会话，开启异步读写 completed in 91μs
+[12:19:34] [info] [thread 135789] [Session.h:49] [Session:3] New connection from unknown, trace_id=7f7576b1b780-8ef0f585255
+[12:19:34] [info] [thread 135789] [App.h:286] [主线程] session3 已创建 
+[12:19:34] [info] [thread 135794] [Session.h:121] [Session:1] SSL握手成功
+[12:19:34] [info] [thread 135794] [Session.h:134] [Session:1] 协议协商成功，客户端IP: unknown，协议: HTTP2
+[12:19:34] [info] [thread 135794] [LogMacros.h:91] [Session:1] do_http2_handshake,http2握手操作 start
+[12:19:34] [info] [thread 135794] [LogMacros.h:109] [Session:1] do_http2_handshake,http2握手操作 completed in 27μs
+[12:19:34] [error] [thread 135794] [Session.h:767] [Session:1] [HTTP/2] 读取连接前言失败: sslv3 alert bad certificate (SSL routines)
+[12:20:08] [info] [thread 136137] [Logger.h:101] Logger initialized. Level=trace, Dir=../logs
+[12:20:08] [info] [thread 136137] [App.h:254] [主线程] 开始监听0.0.0.0:8080
+[12:20:08] [info] [thread 136137] [WorkPool.h:36] [WORKPOLL]  5个工作线程池初始化完成
+[12:20:08] [info] [thread 136137] [WorkPool.h:50] [WORKPOLL]    工作线程 0 接受任务
+[12:20:08] [info] [thread 136137] [Session.h:49] [Session:1] New connection from unknown, trace_id=783bc5b36780-8f717771405
+[12:20:08] [info] [thread 136137] [App.h:286] [主线程] session1 已创建 
+[12:20:16] [info] [thread 136137] [App.h:295] [主线程] 客户端：127.0.0.1 已连接
+[12:20:16] [info] [thread 136137] [WorkPool.h:50] [WORKPOLL]    工作线程 1 接受任务
+[12:20:16] [info] [thread 136139] [App.h:310] [主线程] session1 来执行该客户端的会话任务
+[12:20:16] [info] [thread 136139] [LogMacros.h:91] [Session:1] start,启动会话，开启异步读写 start
+[12:20:16] [info] [thread 136139] [LogMacros.h:109] [Session:1] start,启动会话，开启异步读写 completed in 105μs
+[12:20:16] [info] [thread 136137] [Session.h:49] [Session:2] New connection from unknown, trace_id=783bc5b36780-8f8d4253c8c
+[12:20:16] [info] [thread 136137] [App.h:286] [主线程] session2 已创建 
+[12:20:16] [info] [thread 136139] [Session.h:121] [Session:1] SSL握手成功
+[12:20:16] [info] [thread 136139] [Session.h:134] [Session:1] 协议协商成功，客户端IP: unknown，协议: HTTP2
+[12:20:16] [info] [thread 136139] [LogMacros.h:91] [Session:1] do_http2_handshake,http2握手操作 start
+[12:20:16] [info] [thread 136139] [LogMacros.h:109] [Session:1] do_http2_handshake,http2握手操作 completed in 25μs
+[12:20:16] [info] [thread 136137] [App.h:295] [主线程] 客户端：127.0.0.1 已连接
+[12:20:16] [info] [thread 136137] [WorkPool.h:50] [WORKPOLL]    工作线程 2 接受任务
+[12:20:16] [info] [thread 136140] [App.h:310] [主线程] session2 来执行该客户端的会话任务
+[12:20:16] [info] [thread 136137] [Session.h:49] [Session:3] New connection from unknown, trace_id=783bc5b36780-8f8d4938bff
+[12:20:16] [info] [thread 136137] [App.h:286] [主线程] session3 已创建 
+[12:20:16] [info] [thread 136140] [LogMacros.h:91] [Session:2] start,启动会话，开启异步读写 start
+[12:20:16] [info] [thread 136140] [LogMacros.h:109] [Session:2] start,启动会话，开启异步读写 completed in 60μs
+[12:20:16] [error] [thread 136139] [Session.h:767] [Session:1] [HTTP/2] 读取连接前言失败: sslv3 alert bad certificate (SSL routines)

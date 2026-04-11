@@ -1,0 +1,43 @@
+file(REMOVE_RECURSE
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/App.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/App.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Hpack.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Hpack.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Http2Frame.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Http2Frame.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Http2Stream.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Http2Stream.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Logger.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Logger.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Parse.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Parse.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/ProtocolHandler.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/ProtocolHandler.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Request.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Request.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Response.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Response.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Route.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Route.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Session.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/Session.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/WorkPool.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/WorkPool.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/http1/Http1Handler.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/http1/Http1Handler.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/http2/Http2Handler.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/http2/Http2Handler.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/util.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/util.cpp.o.d"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/websocket/WebSocketHandler.cpp.o"
+  "CMakeFiles/test5.dir/home/zzx/ASIO/src/websocket/WebSocketHandler.cpp.o.d"
+  "CMakeFiles/test5.dir/test5.cpp.o"
+  "CMakeFiles/test5.dir/test5.cpp.o.d"
+  "PROJECT_BINARY_DIR/bin/test5"
+  "PROJECT_BINARY_DIR/bin/test5.pdb"
+)
+
+# Per-language clean rules from dependency scanning.
+foreach(lang CXX)
+  include(CMakeFiles/test5.dir/cmake_clean_${lang}.cmake OPTIONAL)
+endforeach()

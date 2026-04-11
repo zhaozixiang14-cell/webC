@@ -1048,6 +1048,5 @@ test/CMakeFiles/test5.dir/__/src/Http2Stream.cpp.o: \
  /usr/include/asio/ssl/detail/stream_core.hpp \
  /usr/include/asio/ssl/detail/read_op.hpp \
  /usr/include/asio/ssl/detail/shutdown_op.hpp \
- /usr/include/asio/ssl/detail/write_op.hpp \
- /home/zzx/ASIO/src/../include/config.h /usr/include/c++/13/deque \
+ /usr/include/asio/ssl/detail/write_op.hpp /usr/include/c++/13/deque \
  /usr/include/c++/13/bits/stl_deque.h /usr/include/c++/13/bits/deque.tcc
