@@ -13,12 +13,12 @@ bool Http2Stream::process_headers(const std::vector<uint8_t>& header_block, bool
 
     std::unordered_map<std::string, std::string> headers;
     if (!decoder.decode(header_block.data(), header_block.size(), headers)) {
-        std::cerr << "[HTTP/2] HPACK 解码失败, stream=" << stream_id_ << std::endl;
+        SPDLOG_ERROR("HPACK 解码失败, stream={}", stream_id_);
         return false;
     }
 
     if (!parse_pseudo_headers(headers)) {
-        std::cerr << "[HTTP/2] 伪头部字段解析失败, stream=" << stream_id_ << std::endl;
+        SPDLOG_ERROR("伪头部字段解析失败, stream={}", stream_id_);
         return false;
     }
 
@@ -30,25 +30,47 @@ bool Http2Stream::process_headers(const std::vector<uint8_t>& header_block, bool
             state_ = Http2StreamState::HALF_CLOSED_REMOTE;
         }
     }
-
+    SPDLOG_INFO("请求头解析完成, stream={}", stream_id_);
     return true;
 }
 
 bool Http2Stream::process_data(const std::vector<uint8_t>& data, bool end_stream) {
     if (state_ != Http2StreamState::OPEN && state_ != Http2StreamState::HALF_CLOSED_REMOTE) {
+        SPDLOG_ERROR("流状态错误，无法处理 DATA 帧，stream={}, state={}", stream_id_, static_cast<int>(state_));
         return false;
     }
 
-    if (data.size() > window_size_) {
-        std::cerr << "[HTTP/2] 流量控制错误, stream=" << stream_id_
-                << ", data=" << data.size() << ", window=" << window_size_ << std::endl;
-        return false;
-    }
-
+    //将数据帧中的负载添加到请求体中
     request_body_.insert(request_body_.end(), data.begin(), data.end());
-    window_size_ -= data.size();
+    // 减少接收窗口大小
+    recv_window_size_ -= data.size();
+    // 更新未消费的数据大小
+    unconsumed_data_ += data.size();
+
+    if (recv_window_size_ < 0) {
+        SPDLOG_ERROR("超出流量控制窗口，stream={}, 当前窗口={}, 新增大小={}",
+                    stream_id_, recv_window_size_, data.size());
+        return false;
+    }
+
+    // 检查是否会超过物理内存限制（防御性编程）
+    if (request_body_.size() > TOTAL_MAX_ALLOWED) {
+        SPDLOG_ERROR("请求体超过总内存限制，stream={}, 当前大小={}, 限制={}",
+                    stream_id_, request_body_.size(), TOTAL_MAX_ALLOWED);
+        return false;
+    }
+
+    // 检查缓冲区大小，防止内存溢出
+    if (request_body_.size() > MAX_REQUEST_BODY_SIZE) {
+        SPDLOG_ERROR("请求体缓冲区超过限制，stream={}, 当前大小={}, 限制={}",
+                    stream_id_, request_body_.size(), MAX_REQUEST_BODY_SIZE);
+        return false;
+    }
+
+    
 
     if (end_stream) {
+        //当后续没有更多数据时，将请求体一次性赋值给请求对象
         request_->body.assign(reinterpret_cast<const char*>(request_body_.data()),
                             request_body_.size());
         request_complete_ = true;
@@ -72,7 +94,9 @@ std::vector<std::vector<uint8_t>> Http2Stream::get_response_frames(
         return frames;
     }
 
+    last_sent_data_size_ = 0;
     size_t frames_generated = 0;
+    size_t total_data_sent = 0;
 
     // 先发送 HEADERS 帧（如果还没发送）
     if (!headers_sent_) {
@@ -96,14 +120,17 @@ std::vector<std::vector<uint8_t>> Http2Stream::get_response_frames(
         }
     }
 
-    // 发送 DATA 帧
-    size_t max_data_size = std::min({
-        static_cast<size_t>(window_size_),
-        static_cast<size_t>(connection_window_size),
-        MAX_HTTP2_FRAME_SIZE
-    });
+    while (frames_generated < max_frames) {
+        size_t max_data_size = std::min({
+            static_cast<size_t>(send_window_size_),
+            static_cast<size_t>(connection_window_size),
+            MAX_HTTP2_FRAME_SIZE
+        });
 
-    while (frames_generated < max_frames && max_data_size > 0) {
+        if (max_data_size == 0) {
+            break;
+        }
+
         if (!response_->body.empty()) {
             // 内存响应数据
             size_t remaining = response_->body.size() - response_sent_;
@@ -122,6 +149,7 @@ std::vector<std::vector<uint8_t>> Http2Stream::get_response_frames(
             frames.push_back(frame);
             
             response_sent_ += to_send;
+            total_data_sent += to_send;
             frames_generated++;
 
             if (end_stream) {
@@ -148,6 +176,7 @@ std::vector<std::vector<uint8_t>> Http2Stream::get_response_frames(
             frames.push_back(frame);
             
             response_sent_ += bytes_read;
+            total_data_sent += bytes_read;
             frames_generated++;
 
             if (end_stream) {
@@ -161,6 +190,12 @@ std::vector<std::vector<uint8_t>> Http2Stream::get_response_frames(
             state_ = Http2StreamState::CLOSED;
             break;
         }
+    }
+
+    // 发送 DATA 帧后，减少发送窗口大小
+    if (total_data_sent > 0) {
+        send_window_size_ -= total_data_sent;
+        last_sent_data_size_ = total_data_sent;
     }
 
     return frames;
