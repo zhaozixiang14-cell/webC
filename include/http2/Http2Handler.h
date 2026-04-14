@@ -84,11 +84,25 @@ public:
 
 private:
     /**
-     * @brief 执行 TLS 握手
+     * @brief 执行 HTTP/2 握手
      * 
-     * 在启动 HTTP/2 处理前确保 TLS 连接已建立。
+     * 接收并验证客户端发送的 HTTP/2 连接前言（Connection Preface），
+     * 验证通过后发送服务器 SETTINGS 帧。
      */
     void do_handshake();
+    
+    /**
+     * @brief 验证 HTTP/2 连接前言
+     * 
+     * 检查收到的数据是否是有效的 HTTP/2 客户端前言。
+     * @param data 数据指针
+     * @param length 数据长度
+     * @return 是有效前言返回 true
+     */
+    static bool is_preface(const uint8_t* data, size_t length);
+    
+    static constexpr size_t PREFACE_LENGTH = 24;  ///< HTTP/2 前言长度
+    static const char* CLIENT_PREFACE;            ///< HTTP/2 客户端前言字符串
 
     /**
      * @brief 异步读取 HTTP/2 帧
@@ -247,6 +261,31 @@ private:
      * @param error_code 错误码
      */
     void send_rst_stream(uint32_t stream_id, uint32_t error_code);
+    
+    /**
+     * @brief 发送 WINDOW_UPDATE 帧
+     * 
+     * 更新流或连接的窗口大小，实现流量控制。
+     * @param stream_id 流 ID（0 表示连接级）
+     * @param increment 窗口大小增量
+     */
+    void send_window_update(uint32_t stream_id, uint32_t increment);
+
+    /**
+     * @brief 唤醒所有待发送的流
+     * 
+     * 当连接级窗口更新时，唤醒所有因为窗口不足而被挂起的流。
+     */
+    void wakeup_all_pending_streams();
+
+    /**
+     * @brief 检查流是否已在发送队列中
+     * @param stream_id 流 ID
+     * @return 已在队列中返回 true
+     */
+    bool is_stream_in_queue(uint32_t stream_id) const {
+        return streams_in_queue_.find(stream_id) != streams_in_queue_.end();
+    }
 
     /**
      * @brief HTTP/2 错误码枚举
@@ -281,19 +320,20 @@ private:
     std::unique_ptr<Http2StreamManager> stream_manager_;   ///< 流管理器
     HpackEncoder hpack_encoder_;                           ///< HPACK 编码器
     HpackDecoder hpack_decoder_;                           ///< HPACK 解码器
-    std::mutex hpack_encode_mutex_;                        ///< HPACK 编码互斥锁
     
+    std::mutex control_queue_mutex_;                        ///< 控制帧队列互斥锁
     std::deque<std::vector<uint8_t>> control_queue_;       ///< 控制帧发送队列
     std::deque<uint32_t> ready_streams_;                   ///< 准备发送的流队列
     std::unordered_set<uint32_t> streams_in_queue_;        ///< 已在队列中的流
     bool write_in_progress_ = false;                       ///< 是否正在写入
-    std::atomic<bool> is_closing_{false};                  ///< 是否正在关闭
+    std::atomic<bool> is_closing_{false};
     
-    uint32_t pending_headers_stream_id_ = 0;               ///< 待处理头部的流 ID
-    std::vector<uint8_t> pending_headers_block_;           ///< 累积的头部块
-    
-    uint32_t connection_window_size_ = 65535;              ///< 连接级窗口大小
+    uint32_t connection_recv_window_size_ = 65535;        ///< 连接级接收窗口大小（本端还能收多少）
+    uint32_t connection_send_window_size_ = 65535;         ///< 连接级发送窗口大小（本端还能发多少）
     uint32_t initial_window_size_ = 65535;                 ///< 初始流窗口大小
+    uint32_t max_concurrent_streams_ = 100;                ///< 最大并发流数
+    uint32_t max_frame_size_ = 16384;                      ///< 最大帧大小
+    uint32_t max_header_list_size_ = 8192;                 ///< 最大头部列表大小
 };
 
 } // namespace http2

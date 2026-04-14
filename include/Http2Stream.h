@@ -53,13 +53,24 @@ namespace crow
      */
     class Http2Stream : public std::enable_shared_from_this<Http2Stream> {
     public:
+      
+        // 待处理的头部块（用于处理 HEADERS + CONTINUATION 帧）
+        std::vector<uint8_t> pending_header_block_;  ///< 待处理的头部块
+        bool has_pending_headers_ = false;           ///< 是否有待处理的头部
+
+        static constexpr size_t MAX_HTTP2_FRAME_SIZE = 16384; ///< 最大帧大小
+        static constexpr size_t MAX_REQUEST_BODY_SIZE = 64 * 1024; ///< 最大请求体缓冲区大小（64KB）
+        static constexpr size_t TOTAL_MAX_ALLOWED = 1024 * 1024; ///< 总内存限制（1MB）
+
+        
         /**
          * @brief 构造函数
          * @param id 流 ID
          * @param initial_window_size 初始流量控制窗口大小（默认 65535）
          */
         Http2Stream(uint32_t id, uint32_t initial_window_size = 65535)
-        : stream_id_(id), window_size_(initial_window_size), 
+        : stream_id_(id), recv_window_size_(initial_window_size), 
+          send_window_size_(initial_window_size),
           initial_window_size_(initial_window_size) {
             request_ = std::make_shared<Request>();
             request_->version = "HTTP/2.0";
@@ -135,9 +146,72 @@ namespace crow
          */
         void set_response(std::shared_ptr<Response> response) { 
             response_ = response; 
-            response_complete_ = false;
+            response_complete_ = false; 
+        }
+        
+        /**
+         * @brief 获取未消费的数据大小
+         * @return 未消费的数据大小
+         */
+        size_t get_unconsumed_size() const { return unconsumed_data_; }
+        
+        /**
+         * @brief 重置未消费的数据大小
+         */
+        void reset_unconsumed() { unconsumed_data_ = 0; }
+        
+        /**
+         * @brief 消费数据
+         * @param size 消费的数据大小
+         */
+        void consume(size_t size) {
+            if (size <= unconsumed_data_) {
+                unconsumed_data_ -= size;
+            }
+            consumed_since_last_update_ += size;
+        }
+        
+        /**
+         * @brief 获取累积消费大小
+         * @return 累积消费大小
+         */
+        uint32_t get_consumed_since_last_update() const { return consumed_since_last_update_; }
+        
+        /**
+         * @brief 重置累积消费大小
+         */
+        void reset_consumed_since_last_update() { consumed_since_last_update_ = 0; }
+        
+        
+        
+        /**
+         * @brief 获取接收窗口大小
+         * @return 接收窗口大小
+         */
+        uint32_t get_recv_window_size() const { return recv_window_size_; }
+
+        /**
+         * @brief 获取发送窗口大小
+         * @return 发送窗口大小
+         */
+        uint32_t get_send_window_size() const { return send_window_size_; }
+
+        /**
+         * @brief 增加接收窗口大小
+         * @param delta 增量
+         */
+        void add_recv_window_size(uint32_t delta) {
+            recv_window_size_ += delta;
         }
 
+        /**
+         * @brief 增加发送窗口大小
+         * @param delta 增量
+         */
+        void add_send_window_size(uint32_t delta) {
+            send_window_size_ += delta;
+        }
+        
         /**
          * @brief 获取响应帧
          * 
@@ -156,43 +230,26 @@ namespace crow
         );
 
         /**
-         * @brief 获取当前窗口大小
-         * @return 窗口大小
+         * @brief 获取实际发送的数据字节数（用于减少连接级发送窗口）
+         * @return 最后一次调用 get_response_frames 发送的 DATA 字节数
          */
-        uint32_t get_window_size() const { return window_size_; }
+        size_t get_last_sent_data_size() const { return last_sent_data_size_; }
 
         /**
-         * @brief 更新窗口大小（增加）
-         * @param delta 增量
+         * @brief 重置最后发送的数据字节数
          */
-        void update_window_size(int32_t delta) {
-            if (delta > 0) {
-                window_size_ += delta;
-                if (window_size_ < initial_window_size_) {
-                    window_size_ = UINT32_MAX;
-                }
-            }
-        }
-
+        void reset_last_sent_data_size() { last_sent_data_size_ = 0; }
+        
         /**
-         * @brief 应用窗口大小变化（可增可减）
-         * @param delta 变化量（正数增加，负数减少）
+         * @brief 检查是否有数据待发送
+         * @return 有数据待发送返回 true
          */
-        void apply_window_size_delta(int32_t delta) {
-            if (delta >= 0) {
-                window_size_ += delta;
-                if (window_size_ < initial_window_size_) {
-                    window_size_ = UINT32_MAX;
-                }
-            } else {
-                int64_t new_size = static_cast<int64_t>(window_size_) + delta;
-                if (new_size < 0) {
-                    window_size_ = 0;
-                } else {
-                    window_size_ = static_cast<uint32_t>(new_size);
-                }
-            }
+        bool has_data_to_send() const {
+            return response_ && !response_complete_ && 
+                   (headers_sent_ || !response_->body.empty() || response_file_.is_open());
         }
+        
+    private:
 
         /**
          * @brief 关闭流
@@ -244,6 +301,9 @@ namespace crow
         std::shared_ptr<Response> response_;    ///< 响应对象
 
         std::vector<uint8_t> request_body_;     ///< 请求体数据
+        size_t unconsumed_data_ = 0;            ///< 未消费的数据大小
+        uint32_t consumed_since_last_update_ = 0; ///< 上次窗口更新后的累积消费大小
+        friend class Http2Handler;
         bool request_complete_ = false;         ///< 请求是否完整
         bool pending_end_stream_ = false;       ///< 待处理的 END_STREAM 标志
 
@@ -251,15 +311,16 @@ namespace crow
         size_t response_sent_ = 0;              ///< 已发送的响应字节数
         bool headers_sent_ = false;             ///< 头部是否已发送
 
-        uint32_t window_size_;                  ///< 当前窗口大小
+        uint32_t recv_window_size_;             ///< 接收窗口大小（本端还能收多少）
+        uint32_t send_window_size_;             ///< 发送窗口大小（本端还能发多少）
         uint32_t initial_window_size_;          ///< 初始窗口大小
 
         std::vector<uint8_t> response_data_;    ///< 响应数据缓冲区
 
         std::ifstream response_file_;           ///< 响应文件流
         size_t response_file_size_ = 0;         ///< 响应文件大小
+        size_t last_sent_data_size_ = 0;       ///< 最后一次发送的 DATA 字节数
 
-        static constexpr size_t MAX_HTTP2_FRAME_SIZE = 16384;  ///< 最大帧大小
     };
 
     /**
