@@ -45,7 +45,7 @@ bool Http2Stream::process_data(const std::vector<uint8_t>& data, bool end_stream
     // 减少接收窗口大小
     recv_window_size_ -= data.size();
     // 更新未消费的数据大小
-    unconsumed_data_ += data.size();
+    consumed_since_last_update_ += data.size();
 
     if (recv_window_size_ < 0) {
         SPDLOG_ERROR("超出流量控制窗口，stream={}, 当前窗口={}, 新增大小={}",
@@ -95,8 +95,8 @@ std::vector<std::vector<uint8_t>> Http2Stream::get_response_frames(
     }
 
     last_sent_data_size_ = 0;
-    size_t frames_generated = 0;
-    size_t total_data_sent = 0;
+    size_t frames_generated = 0;// 已生成的 DATA 帧数量
+    size_t total_data_sent = 0;// 已发送的总数据量
 
     // 先发送 HEADERS 帧（如果还没发送）
     if (!headers_sent_) {

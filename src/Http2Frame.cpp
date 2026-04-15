@@ -222,6 +222,30 @@ bool WindowUpdateFrame::parse(const uint8_t* data, size_t length) {
     return parse_payload(data + Http2FrameHeader::SIZE, header.length);
 }
 
+std::vector<uint8_t> WindowUpdateFrame::serialize() const {
+    std::vector<uint8_t> payload_buf;
+    payload_buf.reserve(4);
+
+    uint32_t net_inc = htonl(window_size_increment & 0x7FFFFFFF);
+
+    payload_buf.insert(payload_buf.end(),
+        reinterpret_cast<const uint8_t*>(&net_inc),
+        reinterpret_cast<const uint8_t*>(&net_inc) + 4);
+
+    std::vector<uint8_t> result;
+    Http2FrameHeader final_header = this->header;
+    final_header.length = payload_buf.size();
+    final_header.type = static_cast<uint8_t>(Http2FrameType::WINDOW_UPDATE);
+
+    uint8_t header_buf[Http2FrameHeader::SIZE];
+    final_header.serialize(header_buf);
+
+    result.insert(result.end(), header_buf, header_buf + Http2FrameHeader::SIZE);
+    result.insert(result.end(), payload_buf.begin(), payload_buf.end());
+
+    return result;
+}
+
 // GoAwayFrame 方法实现
 bool GoAwayFrame::parse_payload(const uint8_t* data, size_t length) {
     if (length < 8) return false;
@@ -241,6 +265,40 @@ bool GoAwayFrame::parse(const uint8_t* data, size_t length) {
     return parse_payload(data + Http2FrameHeader::SIZE, header.length);
 }
 
+std::vector<uint8_t> GoAwayFrame::serialize() const {
+    std::vector<uint8_t> payload_buf;
+    payload_buf.reserve(8 + debug_data.size());
+
+    uint32_t net_stream = htonl(last_stream_id & 0x7FFFFFFF);
+    uint32_t net_err = htonl(error_code);
+
+    payload_buf.insert(payload_buf.end(),
+        reinterpret_cast<const uint8_t*>(&net_stream),
+        reinterpret_cast<const uint8_t*>(&net_stream) + 4);
+    payload_buf.insert(payload_buf.end(),
+        reinterpret_cast<const uint8_t*>(&net_err),
+        reinterpret_cast<const uint8_t*>(&net_err) + 4);
+
+    if (!debug_data.empty()) {
+        payload_buf.insert(payload_buf.end(),
+            reinterpret_cast<const uint8_t*>(debug_data.data()),
+            reinterpret_cast<const uint8_t*>(debug_data.data()) + debug_data.size());
+    }
+
+    std::vector<uint8_t> result;
+    Http2FrameHeader final_header = this->header;
+    final_header.length = payload_buf.size();
+    final_header.type = static_cast<uint8_t>(Http2FrameType::GOAWAY);
+
+    uint8_t header_buf[Http2FrameHeader::SIZE];
+    final_header.serialize(header_buf);
+
+    result.insert(result.end(), header_buf, header_buf + Http2FrameHeader::SIZE);
+    result.insert(result.end(), payload_buf.begin(), payload_buf.end());
+
+    return result;
+}
+
 // RstStreamFrame 方法实现
 bool RstStreamFrame::parse_payload(const uint8_t* data, size_t length) {
     if (length < 4) return false;
@@ -253,6 +311,30 @@ bool RstStreamFrame::parse_payload(const uint8_t* data, size_t length) {
 bool RstStreamFrame::parse(const uint8_t* data, size_t length) {
     if (!Http2FrameHeader::parse(data, header)) return false;
     return parse_payload(data + Http2FrameHeader::SIZE, header.length);
+}
+
+std::vector<uint8_t> RstStreamFrame::serialize() const {
+    std::vector<uint8_t> payload_buf;
+    payload_buf.reserve(4);
+
+    uint32_t net_err = htonl(error_code);
+
+    payload_buf.insert(payload_buf.end(),
+        reinterpret_cast<const uint8_t*>(&net_err),
+        reinterpret_cast<const uint8_t*>(&net_err) + 4);
+
+    std::vector<uint8_t> result;
+    Http2FrameHeader final_header = this->header;
+    final_header.length = payload_buf.size();
+    final_header.type = static_cast<uint8_t>(Http2FrameType::RST_STREAM);
+
+    uint8_t header_buf[Http2FrameHeader::SIZE];
+    final_header.serialize(header_buf);
+
+    result.insert(result.end(), header_buf, header_buf + Http2FrameHeader::SIZE);
+    result.insert(result.end(), payload_buf.begin(), payload_buf.end());
+
+    return result;
 }
 
 // PingFrame 方法实现

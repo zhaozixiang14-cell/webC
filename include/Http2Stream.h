@@ -122,6 +122,12 @@ namespace crow
         bool is_request_complete() const { return request_complete_; }
 
         /**
+         * @brief 获取请求体缓冲区大小
+         * @return 请求体缓冲区中的字节数
+         */
+        size_t get_request_body_size() const { return request_body_.size(); }
+
+        /**
          * @brief 设置待处理的 END_STREAM 标志
          * @param end 是否结束流
          */
@@ -149,27 +155,9 @@ namespace crow
             response_complete_ = false; 
         }
         
-        /**
-         * @brief 获取未消费的数据大小
-         * @return 未消费的数据大小
-         */
-        size_t get_unconsumed_size() const { return unconsumed_data_; }
         
-        /**
-         * @brief 重置未消费的数据大小
-         */
-        void reset_unconsumed() { unconsumed_data_ = 0; }
         
-        /**
-         * @brief 消费数据
-         * @param size 消费的数据大小
-         */
-        void consume(size_t size) {
-            if (size <= unconsumed_data_) {
-                unconsumed_data_ -= size;
-            }
-            consumed_since_last_update_ += size;
-        }
+        
         
         /**
          * @brief 获取累积消费大小
@@ -301,7 +289,7 @@ namespace crow
         std::shared_ptr<Response> response_;    ///< 响应对象
 
         std::vector<uint8_t> request_body_;     ///< 请求体数据
-        size_t unconsumed_data_ = 0;            ///< 未消费的数据大小
+       
         uint32_t consumed_since_last_update_ = 0; ///< 上次窗口更新后的累积消费大小
         friend class Http2Handler;
         bool request_complete_ = false;         ///< 请求是否完整

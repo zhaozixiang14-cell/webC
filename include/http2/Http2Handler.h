@@ -322,7 +322,9 @@ private:
     HpackDecoder hpack_decoder_;                           ///< HPACK 解码器
     
     std::mutex control_queue_mutex_;                        ///< 控制帧队列互斥锁
-    std::deque<std::vector<uint8_t>> control_queue_;       ///< 控制帧发送队列
+    std::deque<std::vector<uint8_t>> control_queue_; ///< 控制帧发送队列
+    std::mutex data_queue_mutex_;                        ///< 数据帧队列互斥锁
+    std::deque<std::vector<uint8_t>> data_queue_; ///< 数据帧发送队列                       /// 
     std::deque<uint32_t> ready_streams_;                   ///< 准备发送的流队列
     std::unordered_set<uint32_t> streams_in_queue_;        ///< 已在队列中的流
     bool write_in_progress_ = false;                       ///< 是否正在写入

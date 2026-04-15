@@ -331,6 +331,12 @@ namespace crow
          * @return 解析成功返回 true
          */
         bool parse(const uint8_t* data, size_t length) override;
+
+        /**
+         * @brief 序列化 WINDOW_UPDATE 帧
+         * @return 序列化后的字节数组
+         */
+        std::vector<uint8_t> serialize() const override;
     };
 
     /**
@@ -359,6 +365,12 @@ namespace crow
          * @return 解析成功返回 true
          */
         bool parse(const uint8_t* data, size_t length) override;
+
+        /**
+         * @brief 序列化 GOAWAY 帧
+         * @return 序列化后的字节数组
+         */
+        std::vector<uint8_t> serialize() const override;
     };
 
     /**
@@ -385,6 +397,12 @@ namespace crow
          * @return 解析成功返回 true
          */
         bool parse(const uint8_t* data, size_t length) override;
+
+        /**
+         * @brief 序列化 RST_STREAM 帧
+         * @return 序列化后的字节数组
+         */
+        std::vector<uint8_t> serialize() const override;
     };
 
     /**

@@ -341,25 +341,27 @@ void Http2Handler::process_data_frame(std::unique_ptr<Http2Frame> frame) {
     connection_recv_window_size_ -= data_size;
     session_->log_trace("连接级接收窗口减少" + std::to_string(data_size) + ", 新窗口: " + std::to_string(connection_recv_window_size_), stream_id);
     
-    // 收到数据后，更新累积消费大小
-    stream->consume(data_size);
-    
     // 如果是流的结束，处理请求并发送窗口更新
     if (end_stream) {
         session_->log_trace("请求体解析完成, stream=" + std::to_string(stream_id), stream_id);
 
         // 处理请求
         handle_http2_request(stream);
-        
+        //只有等消息真正地处理完毕后才发送更新窗口的指令
         // 处理完请求后，如果还有累积消费，发送窗口更新
         if (stream->get_consumed_since_last_update() > 0) {
             send_window_update(stream_id, stream->get_consumed_since_last_update());  // 流级窗口更新
             send_window_update(0, stream->get_consumed_since_last_update());          // 连接级窗口更新
             stream->reset_consumed_since_last_update();
         }
-        // 重置未消费的数据大小
-        stream->reset_unconsumed();
     } else {
+        
+        // 如果缓冲区接近满，不发送窗口更新，等待业务处理
+        if (stream->get_request_body_size() >= Http2Stream::MAX_REQUEST_BODY_SIZE) {
+            session_->log_trace("缓冲区接近满，暂停发送窗口更新, 未消费大小=" + std::to_string(stream->get_request_body_size()), stream_id);
+            return;
+        }
+
         // 检查是否达到窗口更新阈值（初始窗口的一半），避免频繁更新
         uint32_t update_threshold = initial_window_size_ / 2;
         if (stream->get_consumed_since_last_update() >= update_threshold) {
@@ -369,10 +371,6 @@ void Http2Handler::process_data_frame(std::unique_ptr<Http2Frame> frame) {
             session_->log_trace("窗口更新，已累积消费: " + std::to_string(stream->get_consumed_since_last_update()), stream_id);
             // 重置累积消费大小
             stream->reset_consumed_since_last_update();
-        }
-        // 如果缓冲区接近满，不发送窗口更新，等待业务处理
-        if (stream->get_unconsumed_size() >= Http2Stream::MAX_REQUEST_BODY_SIZE) {
-            session_->log_trace("缓冲区接近满，暂停发送窗口更新, 未消费大小=" + std::to_string(stream->get_unconsumed_size()), stream_id);
         }
     }
 }
@@ -408,12 +406,12 @@ void Http2Handler::process_window_update_frame(std::unique_ptr<Http2Frame> frame
             uint32_t current_window = stream->get_send_window_size();
             if (current_window > MAX_WINDOW_SIZE - increment) {
                 // 窗口溢出，发送 RST_STREAM
-                session_->log_error("流级发送窗口溢出, stream=" + std::to_string(stream_id), stream_id);
+                session_->log_error("流级发送窗口溢出" , stream_id);
                 send_rst_stream(stream_id, static_cast<uint32_t>(ErrorCode::FLOW_CONTROL_ERROR));
                 return;
             }
             stream->add_send_window_size(increment);
-            session_->log_trace("流级发送窗口更新, stream=" + std::to_string(stream_id) + ", 新窗口: " + std::to_string(stream->get_send_window_size()), stream_id);
+            session_->log_trace("流级发送窗口更新, 新窗口: " + std::to_string(stream->get_send_window_size()), stream_id);
             // 之前因为流窗口不足被挂起的流，现在窗口变大了，重新加入发送队列
             if (stream->has_data_to_send() && !is_stream_in_queue(stream_id)) {
                 ready_streams_.push_back(stream_id);
@@ -468,9 +466,9 @@ void Http2Handler::handle_http2_request(std::shared_ptr<Http2Stream> stream) {
 
 void Http2Handler::send_http2_response(std::shared_ptr<Http2Stream> stream) {
     auto frames = stream->get_response_frames(hpack_encoder_, connection_send_window_size_, session_);
-    
     // 发送 DATA 帧后，减少连接级发送窗口
     size_t sent_size = stream->get_last_sent_data_size();
+    session_->log_trace("发送 DATA 帧, 大小: " + std::to_string(sent_size), stream->get_id());
     if (sent_size > 0) {
         connection_send_window_size_ -= sent_size;
     }
@@ -482,22 +480,70 @@ void Http2Handler::send_http2_response(std::shared_ptr<Http2Stream> stream) {
     do_http2_write_next();
 }
 
+/**
+ * @brief 判断帧是否为控制帧（高优先级）
+ * @param frame 帧数据
+ * @return 是控制帧返回 true
+ */
+static bool is_control_frame(const std::vector<uint8_t>& frame) {
+    if (frame.size() < 9) return false;
+    uint8_t frame_type = frame[3];  // 帧类型在第4个字节
+    switch (frame_type) {
+        case 0x4:  // SETTINGS
+        case 0x6:  // PING
+        case 0x7:  // GOAWAY
+        case 0x3:  // RST_STREAM
+        case 0x8:  // WINDOW_UPDATE
+        case 0x1:  // HEADERS
+            return true;
+        case 0x0:  // DATA
+        default:
+            return false;
+    }
+}
+
 void Http2Handler::enqueue_control_frame(std::vector<uint8_t> frame) {
-    std::lock_guard<std::mutex> lock(control_queue_mutex_);
-    control_queue_.push_back(std::move(frame));
+    if (is_control_frame(frame)) {
+        std::lock_guard<std::mutex> lock(control_queue_mutex_);
+        control_queue_.push_back(std::move(frame));
+    } else {
+        std::lock_guard<std::mutex> lock(data_queue_mutex_);
+        data_queue_.push_back(std::move(frame));
+    }
 }
 
 void Http2Handler::do_http2_write_next() {
-    if (write_in_progress_ || control_queue_.empty()) return;
+    if (write_in_progress_) return;
 
-    if (connection_send_window_size_ == 0) {
+    // 优先检查控制帧队列（高优先级）
+    std::vector<uint8_t> frame;
+    {
+        std::lock_guard<std::mutex> lock(control_queue_mutex_);
+        if (!control_queue_.empty()) {
+            frame = std::move(control_queue_.front());
+            control_queue_.pop_front();
+        }
+    }
+    
+    // 控制帧队列为空，检查数据帧队列（低优先级）
+    if (frame.empty()) {
+        std::lock_guard<std::mutex> lock(data_queue_mutex_);
+        if (!data_queue_.empty()) {
+            // 数据帧需要检查发送窗口
+            if (connection_send_window_size_ == 0) {
+                return;  // 窗口为0，等待窗口更新
+            }
+            frame = std::move(data_queue_.front());
+            data_queue_.pop_front();
+        }
+    }
+    
+    // 两个队列都为空
+    if (frame.empty()) {
         return;
     }
 
     write_in_progress_ = true;
-
-    std::vector<uint8_t> frame = control_queue_.front();
-    control_queue_.pop_front();
 
     uint32_t stream_id = get_stream_id_from_frame(frame);
 
@@ -508,9 +554,8 @@ void Http2Handler::do_http2_write_next() {
             if (!ec) {
                 session_->log_trace("发送帧成功", stream_id);
 
-                if (stream_id != 0 && connection_send_window_size_ > 0) {
-                    do_http2_write_next();
-                }
+                // 继续发送下一帧（控制帧优先）
+                do_http2_write_next();
             } else {
                 handle_error();
             }
